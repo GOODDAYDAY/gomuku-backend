@@ -30,6 +30,11 @@
     <mybatis-spring-boot-starter.version>3.0.5</mybatis-spring-boot-starter.version>
     <mybatis-generator-core.version>1.4.2</mybatis-generator-core.version>
     <mysql-connector.version>8.0.28</mysql-connector.version>
+    <commons-collections.version>3.2.2</commons-collections.version>
+    <commons-lang3.version>3.14.0</commons-lang3.version>
+    <validation-api.version>2.0.1.Final</validation-api.version>
+    <hibernate-validator.version>8.0.1.Final</hibernate-validator.version>
+    <jakarta-el.version>4.0.2</jakarta-el.version>
   </properties>
 
   <dependencyManagement>
@@ -82,6 +87,40 @@
         <artifactId>lombok</artifactId>
         <version>${lombok.version}</version>
         <scope>provided</scope>
+      </dependency>
+
+      <!-- Apache Commons Collections -->
+      <dependency>
+        <groupId>commons-collections</groupId>
+        <artifactId>commons-collections</artifactId>
+        <version>${commons-collections.version}</version>
+      </dependency>
+
+      <!-- Apache Commons Lang3 -->
+      <dependency>
+        <groupId>org.apache.commons</groupId>
+        <artifactId>commons-lang3</artifactId>
+        <version>${commons-lang3.version}</version>
+      </dependency>
+
+      <!-- Bean Validation API -->
+      <dependency>
+        <groupId>javax.validation</groupId>
+        <artifactId>validation-api</artifactId>
+        <version>${validation-api.version}</version>
+      </dependency>
+
+      <!-- Hibernate Validator -->
+      <dependency>
+        <groupId>org.hibernate.validator</groupId>
+        <artifactId>hibernate-validator</artifactId>
+        <version>${hibernate-validator.version}</version>
+      </dependency>
+
+      <dependency>
+        <groupId>org.glassfish</groupId>
+        <artifactId>jakarta.el</artifactId>
+        <version>${jakarta-el.version}</version>
       </dependency>
 
       <!-- Internal modules -->
