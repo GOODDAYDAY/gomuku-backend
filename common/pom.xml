@@ -11,9 +11,26 @@
 
   <artifactId>common</artifactId>
 
+  <dependencies>
+    <!-- AOP -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-aop</artifactId>
+    </dependency>
+  </dependencies>
+
   <build>
     <finalName>${project.artifactId}</finalName>
     <plugins>
+      <!-- compiler with parameter names -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <version>3.11.0</version>
+        <configuration>
+          <parameters>true</parameters>
+        </configuration>
+      </plugin>
       <!-- source code -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
