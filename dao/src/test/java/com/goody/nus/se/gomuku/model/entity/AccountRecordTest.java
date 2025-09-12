@@ -26,6 +26,9 @@ class AccountRecordTest extends DbTestBase {
         System.out.println(accountRecordMapper.select(s -> s
                 .where(AccountRecordDynamicSqlSupport.id, isEqualTo(1L))
         ));
+
+
+        accountRecordMapper.insert(new AccountRecord());
     }
 
 }
