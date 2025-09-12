@@ -12,6 +12,10 @@
   <artifactId>dao</artifactId>
 
   <dependencies>
+    <dependency>
+      <groupId>com.goody.nus.se.gomuku</groupId>
+      <artifactId>common</artifactId>
+    </dependency>
     <!-- mybatis-dynamic-sql -->
     <dependency>
       <groupId>org.mybatis.dynamic-sql</groupId>

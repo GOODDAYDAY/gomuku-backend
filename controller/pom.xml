@@ -11,6 +11,10 @@
 
   <dependencies>
     <dependency>
+      <groupId>com.goody.nus.se.gomuku</groupId>
+      <artifactId>common</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>

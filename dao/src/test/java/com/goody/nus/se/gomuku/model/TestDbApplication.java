@@ -12,7 +12,7 @@ import org.springframework.context.annotation.ComponentScan;
  */
 @SpringBootApplication
 @ComponentScan(basePackages = {"com.goody.nus.se.gomuku"})
-@MapperScan(basePackages = {"com.goody.nus.se.gomuku.model.dao"})
+@MapperScan(basePackages = {"com.goody.nus.se.gomuku.model.dao", "com.goody.nus.se.gomuku.model.dao.custom"})
 public class TestDbApplication {
 
 }
