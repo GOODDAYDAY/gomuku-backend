@@ -11,6 +11,13 @@
 
   <artifactId>user</artifactId>
 
+  <dependencies>
+    <dependency>
+      <groupId>com.goody.nus.se.gomuku</groupId>
+      <artifactId>common</artifactId>
+    </dependency>
+  </dependencies>
+
   <build>
     <finalName>${project.artifactId}</finalName>
     <plugins>

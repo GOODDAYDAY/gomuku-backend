@@ -83,6 +83,13 @@
         <version>${lombok.version}</version>
         <scope>provided</scope>
       </dependency>
+
+      <!-- Internal modules -->
+      <dependency>
+        <groupId>com.goody.nus.se.gomuku</groupId>
+        <artifactId>common</artifactId>
+        <version>${revision}</version>
+      </dependency>
     </dependencies>
   </dependencyManagement>
 

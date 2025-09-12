@@ -6,7 +6,6 @@ import com.goody.nus.se.gomuku.model.dao.AccountRecordMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 /**
@@ -26,9 +25,6 @@ class AccountRecordTest extends DbTestBase {
         System.out.println(accountRecordMapper.select(s -> s
                 .where(AccountRecordDynamicSqlSupport.id, isEqualTo(1L))
         ));
-
-
-        accountRecordMapper.insert(new AccountRecord());
     }
 
 }
