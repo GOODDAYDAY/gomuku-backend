@@ -17,6 +17,7 @@
     <module>user</module>
     <module>matching</module>
     <module>room</module>
+    <module>security</module>
   </modules>
 
   <properties>
