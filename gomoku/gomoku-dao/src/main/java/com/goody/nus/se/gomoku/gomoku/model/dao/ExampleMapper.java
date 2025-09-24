@@ -8,7 +8,9 @@ import jakarta.annotation.Generated;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.ResultMap;
 import org.apache.ibatis.annotations.Results;
@@ -150,4 +152,64 @@ public interface ExampleMapper extends CommonCountMapper, CommonDeleteMapper, Co
             .where(id, isEqualTo(row::getId))
         );
     }
+
+    @Insert({"<script>" +
+            " INSERT IGNORE INTO example" +
+              " (`id`, `created`, `updated`)" +
+            " VALUES" +
+              "(#{item.id}, #{item.created}, #{item.updated})" +
+        "</script>"})
+    void insertIgnoreCustom(@Param("item") Example record);
+
+    @Insert({"<script>" +
+            " INSERT IGNORE INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " VALUES" +
+            "<foreach collection='items' item='item' separator=','>" +
+               "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</foreach> " +
+        "</script>"})
+    void insertIgnoreBatchCustom(@Param("items") Collection<Example> records);
+
+    @Insert({"<script>" +
+            " INSERT INTO example" +
+              "(`id`, `created`, `updated`)" +
+            " VALUES" +
+              "(#{item.id}, #{item.created}, #{item.updated})" +
+            " AS r" +
+            " ON DUPLICATE KEY UPDATE" +
+            "  created = r.created, updated = r.updated" +
+        "</script>"})
+    void insertOnDuplicateKeyCustom(@Param("item") Example record);
+
+    @Insert({"<script>" +
+            " INSERT INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " values" +
+            "<foreach collection='items' item='item' separator=','>" +
+               "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</foreach> " +
+            " AS r" +
+            " ON DUPLICATE KEY UPDATE" +
+            "  created = r.created, updated = r.updated" +
+        "</script>"})
+    void insertOnDuplicateKeyBatchCustom(@Param("items") Collection<Example> records);
+
+    @Insert({"<script>" +
+            " REPLACE INTO example" +
+              " (`id`, `created`, `updated`)" +
+            " VALUES" +
+              "(#{item.id}, #{item.created}, #{item.updated})" +
+        "</script>"})
+    void replaceIntoCustom(@Param("item") Example record);
+
+    @Insert({"<script>" +
+            " REPLACE INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " VALUES" +
+            "<foreach collection='items' item='item' separator=','>" +
+               "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</foreach> " +
+        "</script>"})
+    void replaceIntoBatchCustom(@Param("items") Collection<Example> records);
 }

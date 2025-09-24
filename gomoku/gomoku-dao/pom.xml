@@ -59,6 +59,13 @@
           <verbose>true</verbose>
           <overwrite>true</overwrite>
         </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>com.goody.nus.se.gomoku</groupId>
+            <artifactId>common</artifactId>
+            <version>${revision}</version>
+          </dependency>
+        </dependencies>
       </plugin>
       <!--源码-->
       <plugin>
