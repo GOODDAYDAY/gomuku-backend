@@ -4,7 +4,7 @@ A multi-player Gomoku (Five-in-a-Row) game backend built with Spring Boot and Ja
 
 ## Overview
 
-GoMuKu Backend is a robust, scalable backend system for the classic Gomoku game. It provides real-time multiplayer functionality, user management, game room creation, and intelligent player matching. The system is built using modern Java technologies and follows microservices architecture principles with a modular design.
+GoMuKu Backend is a robust, scalable backend system for the classic Gomoku game. It provides real-time multiplayer functionality, user management, game room creation, and intelligent player matching. The system is built using modern Java technologies and follows a modular Maven multi-module architecture with clear separation of concerns.
 
 ## Features
 
@@ -21,16 +21,26 @@ GoMuKu Backend is a robust, scalable backend system for the classic Gomoku game.
 This project follows a multi-module Maven architecture with clear separation of concerns:
 
 ```
-gomuku-backend/
-├── common/          # Shared utilities and common classes
-├── controller/      # REST API controllers and web layer
+gomoku-backend/
+├── common/          # Shared utilities, validation frameworks, and AOP aspects
+├── controller/      # REST API controllers and web layer (main Spring Boot app)
 ├── biz/            # Business logic layer
-├── dao/            # Data access objects and entities
+├── dao/            # Data access objects, entities, and MyBatis mappers
 ├── gomoku/         # Game logic and mechanics
 ├── user/           # User management functionality
 ├── matching/       # Player matching system
-└── room/           # Game room management
+├── room/           # Game room management
+└── security/       # Security configurations and authentication
 ```
+
+### Key Architectural Features
+
+- **Custom Validation Frameworks**: The `common` module provides two AOP-based validation systems:
+  - **BasicCheck**: Lightweight parameter validation with annotations (`@CheckNull`, `@CheckString`, etc.)
+  - **ValueChecker**: Advanced validation with SpEL expressions and custom handlers
+- **MyBatis Dynamic SQL**: Modern ORM approach with code generation support
+- **Multi-Module Dependencies**: All modules depend on `common` for shared utilities
+- **Single Entry Point**: `controller` module contains the main Spring Boot application
 
 ## Technology Stack
 
@@ -54,14 +64,14 @@ gomuku-backend/
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
-   cd gomuku-backend
+   cd gomoku-backend
    ```
 
 2. **Set up the database**
    ```bash
    # Create MySQL database
    mysql -u root -p
-   CREATE DATABASE gomuku;
+   CREATE DATABASE gomoku;
    ```
 
 3. **Configure database connection**
@@ -102,6 +112,7 @@ mvn clean package
 mvn mybatis-generator:generate -pl dao
 
 # Note: This will overwrite existing generated files
+# Update database credentials in dao/src/main/resources/generatorConfig.xml before running
 ```
 
 ### Running Tests
@@ -111,7 +122,14 @@ mvn mybatis-generator:generate -pl dao
 mvn test
 
 # Run tests for specific module
+mvn test -pl common
 mvn test -pl dao
+
+# Run specific test class
+mvn test -Dtest=BasicCheckAspectTest -pl common
+
+# Run specific test method
+mvn test -Dtest=BasicCheckAspectTest#check_Object -pl common
 ```
 
 ## Project Structure
@@ -174,7 +192,7 @@ The application uses MySQL with the following key tables:
 |----------|-------------|---------|
 | `DB_HOST` | Database host | `localhost` |
 | `DB_PORT` | Database port | `3306` |
-| `DB_NAME` | Database name | `gomuku` |
+| `DB_NAME` | Database name | `gomoku` |
 | `DB_USER` | Database username | - |
 | `DB_PASSWORD` | Database password | - |
 

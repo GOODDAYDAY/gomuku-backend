@@ -4,20 +4,15 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>com.goody.nus.se.gomuku</groupId>
+  <groupId>com.goody.nus.se.gomoku</groupId>
   <artifactId>parent</artifactId>
   <version>${revision}</version>
   <packaging>pom</packaging>
   <modules>
     <module>common</module>
-    <module>controller</module>
-    <module>biz</module>
-    <module>dao</module>
     <module>gomoku</module>
     <module>user</module>
-    <module>matching</module>
-    <module>room</module>
-    <module>security</module>
+    <module>ranking</module>
   </modules>
 
   <properties>
@@ -126,7 +121,7 @@
 
       <!-- Internal modules -->
       <dependency>
-        <groupId>com.goody.nus.se.gomuku</groupId>
+        <groupId>com.goody.nus.se.gomoku</groupId>
         <artifactId>common</artifactId>
         <version>${revision}</version>
       </dependency>
