@@ -13,6 +13,7 @@
     <module>gomoku</module>
     <module>user</module>
     <module>ranking</module>
+    <module>gateway</module>
   </modules>
 
   <properties>
