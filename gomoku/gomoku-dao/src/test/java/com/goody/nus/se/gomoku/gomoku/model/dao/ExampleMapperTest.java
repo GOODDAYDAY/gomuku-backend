@@ -1,7 +1,5 @@
 package com.goody.nus.se.gomoku.gomoku.model.dao;
 
-import static org.junit.jupiter.api.Assertions.*;
-
 import com.goody.nus.se.gomoku.DbTestBase;
 import com.goody.nus.se.gomoku.gomoku.model.entity.Example;
 import org.junit.jupiter.api.Test;
@@ -13,8 +11,12 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import static com.goody.nus.se.gomoku.gomoku.model.dao.ExampleDynamicSqlSupport.*;
-import static org.mybatis.dynamic.sql.SqlBuilder.*;
+import static com.goody.nus.se.gomoku.gomoku.model.dao.ExampleDynamicSqlSupport.id;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
+import static org.mybatis.dynamic.sql.SqlBuilder.isIn;
 
 /**
  * ExampleMapper Test
