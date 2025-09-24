@@ -25,6 +25,7 @@
     <dependency>
       <groupId>com.goody.nus.se.gomoku</groupId>
       <artifactId>common</artifactId>
+      <version>${revision}</version>
     </dependency>
   </dependencies>
 
