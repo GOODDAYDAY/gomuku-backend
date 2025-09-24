@@ -1,14 +1,10 @@
 package com.goody.nus.se.gomoku.user.model.dao;
 
-import static com.goody.nus.se.gomoku.user.model.dao.ExampleDynamicSqlSupport.*;
-import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
-
 import com.goody.nus.se.gomoku.user.model.entity.Example;
 import jakarta.annotation.Generated;
-import java.util.Collection;
-import java.util.List;
-import java.util.Optional;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Result;
 import org.apache.ibatis.annotations.ResultMap;
 import org.apache.ibatis.annotations.Results;
@@ -28,6 +24,16 @@ import org.mybatis.dynamic.sql.util.mybatis3.CommonDeleteMapper;
 import org.mybatis.dynamic.sql.util.mybatis3.CommonInsertMapper;
 import org.mybatis.dynamic.sql.util.mybatis3.CommonUpdateMapper;
 import org.mybatis.dynamic.sql.util.mybatis3.MyBatis3Utils;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+import static com.goody.nus.se.gomoku.user.model.dao.ExampleDynamicSqlSupport.created;
+import static com.goody.nus.se.gomoku.user.model.dao.ExampleDynamicSqlSupport.example;
+import static com.goody.nus.se.gomoku.user.model.dao.ExampleDynamicSqlSupport.id;
+import static com.goody.nus.se.gomoku.user.model.dao.ExampleDynamicSqlSupport.updated;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 @Mapper
 public interface ExampleMapper extends CommonCountMapper, CommonDeleteMapper, CommonInsertMapper<Example>, CommonUpdateMapper {
@@ -150,4 +156,64 @@ public interface ExampleMapper extends CommonCountMapper, CommonDeleteMapper, Co
             .where(id, isEqualTo(row::getId))
         );
     }
+
+    @Insert({"<script>" +
+            " INSERT IGNORE INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " VALUES" +
+            "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</script>"})
+    void insertIgnoreCustom(@Param("item") Example record);
+
+    @Insert({"<script>" +
+            " INSERT IGNORE INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " VALUES" +
+            "<foreach collection='items' item='item' separator=','>" +
+            "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</foreach> " +
+            "</script>"})
+    void insertIgnoreBatchCustom(@Param("items") Collection<Example> records);
+
+    @Insert({"<script>" +
+            " INSERT INTO example" +
+            "(`id`, `created`, `updated`)" +
+            " VALUES" +
+            "(#{item.id}, #{item.created}, #{item.updated})" +
+            " AS r" +
+            " ON DUPLICATE KEY UPDATE" +
+            "  created = r.created, updated = r.updated" +
+            "</script>"})
+    void insertOnDuplicateKeyCustom(@Param("item") Example record);
+
+    @Insert({"<script>" +
+            " INSERT INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " values" +
+            "<foreach collection='items' item='item' separator=','>" +
+            "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</foreach> " +
+            " AS r" +
+            " ON DUPLICATE KEY UPDATE" +
+            "  created = r.created, updated = r.updated" +
+            "</script>"})
+    void insertOnDuplicateKeyBatchCustom(@Param("items") Collection<Example> records);
+
+    @Insert({"<script>" +
+            " REPLACE INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " VALUES" +
+            "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</script>"})
+    void replaceIntoCustom(@Param("item") Example record);
+
+    @Insert({"<script>" +
+            " REPLACE INTO example" +
+            " (`id`, `created`, `updated`)" +
+            " VALUES" +
+            "<foreach collection='items' item='item' separator=','>" +
+            "(#{item.id}, #{item.created}, #{item.updated})" +
+            "</foreach> " +
+            "</script>"})
+    void replaceIntoBatchCustom(@Param("items") Collection<Example> records);
 }
