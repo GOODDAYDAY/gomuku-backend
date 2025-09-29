@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku;
+package com.goody.nus.se.gomoku.gomoku;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

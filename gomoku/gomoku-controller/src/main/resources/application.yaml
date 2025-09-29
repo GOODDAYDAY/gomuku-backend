@@ -1,1 +1,17 @@
-spring.application.name: gomoku
+server:
+  port: 8080
+
+spring:
+  application.name: gomoku
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/gomoku?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8
+    username: haotian
+    password: qwe123qwe123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 2
+# mybatis命名规则
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
