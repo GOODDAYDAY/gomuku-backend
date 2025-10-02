@@ -19,16 +19,10 @@
 
   <dependencies>
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-web</artifactId>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>web-base</artifactId>
+      <version>${revision}</version>
     </dependency>
-
-    <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-configuration-processor</artifactId>
-      <optional>true</optional>
-    </dependency>
-
     <!-- Gomoku modules -->
     <dependency>
       <groupId>com.goody.nus.se.gomoku</groupId>

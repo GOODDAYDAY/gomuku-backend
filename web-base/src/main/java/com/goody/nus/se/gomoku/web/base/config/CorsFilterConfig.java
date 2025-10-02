@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku.ranking.controller.config;
+package com.goody.nus.se.gomoku.web.base.config;
 
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
