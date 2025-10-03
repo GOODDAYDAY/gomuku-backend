@@ -32,10 +32,6 @@ build:
       - target/*.jar
     # Retain artifacts for 1 week
     expire_in: 1 week
-  only:
-    # Trigger only on develop branch changes
-    - develop
-    - feature/other/cicd-test
   cache:
     paths:
       # Cache Maven dependencies for faster builds
