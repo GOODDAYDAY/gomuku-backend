@@ -7,10 +7,10 @@
     <groupId>com.goody.nus.se.gomoku</groupId>
     <artifactId>parent</artifactId>
     <version>1.0.0-SNAPSHOT</version>
-    <relativePath>../pom.xml</relativePath>
   </parent>
 
   <artifactId>web-base</artifactId>
+  <packaging>pom</packaging>
 
   <properties>
     <maven.compiler.source>17</maven.compiler.source>
