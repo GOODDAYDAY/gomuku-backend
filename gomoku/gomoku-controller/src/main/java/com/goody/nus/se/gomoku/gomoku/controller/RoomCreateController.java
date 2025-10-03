@@ -1,6 +1,6 @@
 package com.goody.nus.se.gomoku.gomoku.controller;
 
-import com.goody.nus.se.gomoku.gomoku.room.Service.RoomService;
+import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -14,14 +14,11 @@ import java.util.Map;
 @RequestMapping("/lobby")
 public class RoomCreateController {
     @Autowired
-    private RoomService roomService;
+    private RoomCodeService roomCodeService;
 
-    public RoomCreateController(RoomService roomService) {
-        this.roomService = roomService;
-    }
-    @PostMapping("/createroom")
+    @PostMapping("/create-room")
     public ResponseEntity<Map<String,Object>> createRoom(){
-        String roomCode = roomService.createRoom();
+        String roomCode = roomCodeService.createRoom();
         Map<String,Object> response = new HashMap<>();
         response.put("roomCode",roomCode);
         response.put("status","success");

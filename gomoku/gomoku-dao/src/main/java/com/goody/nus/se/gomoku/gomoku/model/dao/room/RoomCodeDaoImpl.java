@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit;
 
 
 @Repository
-public class RoomDaoImpl implements RoomDao {
+public class RoomCodeDaoImpl implements RoomCodeDao {
     @Autowired
     private StringRedisTemplate redisTemplate;
     @Override

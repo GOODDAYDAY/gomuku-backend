@@ -1,5 +1,5 @@
 package com.goody.nus.se.gomoku.gomoku.model.dao.room;
 
-public interface RoomDao {
+public interface RoomCodeDao {
      void createRoomCode(String roomCode, int ttlMinutes);
 }
