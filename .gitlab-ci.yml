@@ -17,6 +17,8 @@ build:
   stage: build
   # Shell Runner uses host environment directly (no need for Docker image)
   script:
+    - echo "CI_REGISTRY=$CI_REGISTRY"
+    - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
     - echo "=== Checking Environment ==="
     # Verify JDK 17 installation
     - java -version
@@ -25,14 +27,5 @@ build:
     - echo "=== Starting Build ==="
     # Execute full build lifecycle
     - mvn clean package
-    - pwd
-  artifacts:
-    paths:
-      # Archive generated JAR files
-      - target/*.jar
-    # Retain artifacts for 1 week
-    expire_in: 1 week
-  cache:
-    paths:
-      # Cache Maven dependencies for faster builds
-      - .m2/repository/
+    # docker-compose -f docker-compose.yml -f docker-compose.test.yml up -d
+
