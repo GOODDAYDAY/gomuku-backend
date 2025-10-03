@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  gomoku-service:
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=prod"
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+
+  user-service:
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=prod"
+      SERVER_PORT: 8081
+    ports:
+      - "8081:8081"
+
+  ranking-service:
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=prod"
+      SERVER_PORT: 8082
+    ports:
+      - "8082:8082"
