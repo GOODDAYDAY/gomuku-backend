@@ -1,0 +1,42 @@
+stages:
+  # Maven compilation and packaging
+  - build
+
+variables:
+  # Set JDK 17 environment variable (adjust path based on host OS)
+  JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+  # Maven local repository path
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA                    # Tag using commit short SHA
+  REGISTRY_URL: $CI_REGISTRY                         # GitLab Registry URL (auto-injected)
+
+# ------------------------------
+# 1. Maven Build Stage
+# ------------------------------
+build:
+  stage: build
+  # Shell Runner uses host environment directly (no need for Docker image)
+  script:
+    - echo "=== Checking Environment ==="
+    # Verify JDK 17 installation
+    - java -version
+    # Verify Maven installation
+    - mvn -v
+    - echo "=== Starting Build ==="
+    # Execute full build lifecycle
+    - mvn clean package
+    - pwd
+  artifacts:
+    paths:
+      # Archive generated JAR files
+      - target/*.jar
+    # Retain artifacts for 1 week
+    expire_in: 1 week
+  only:
+    # Trigger only on develop branch changes
+    - develop
+    - feature/other/cicd-test
+  cache:
+    paths:
+      # Cache Maven dependencies for faster builds
+      - .m2/repository/
