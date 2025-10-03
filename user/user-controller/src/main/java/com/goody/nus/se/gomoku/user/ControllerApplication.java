@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku.user.controller;
+package com.goody.nus.se.gomoku.user;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;

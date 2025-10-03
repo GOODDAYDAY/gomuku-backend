@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku.user.controller.controller;
+package com.goody.nus.se.gomoku.user.controller;
 
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
