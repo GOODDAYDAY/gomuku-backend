@@ -6,11 +6,10 @@
   <parent>
     <groupId>com.goody.nus.se.gomoku</groupId>
     <artifactId>parent</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>${revision}</version>
   </parent>
 
   <artifactId>web-base</artifactId>
-  <packaging>jar</packaging>
 
   <properties>
     <maven.compiler.source>17</maven.compiler.source>
