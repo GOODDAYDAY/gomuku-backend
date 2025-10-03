@@ -1,0 +1,18 @@
+package com.goody.nus.se.gomoku.gomoku.model.dao.room;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Repository;
+
+import java.util.concurrent.TimeUnit;
+
+
+@Repository
+public class RoomDaoImpl implements RoomDao {
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+    @Override
+    public void createRoomCode(String roomCode, int ttlMinutes){
+        redisTemplate.opsForValue().set("room:" + roomCode, "active",ttlMinutes, TimeUnit.MINUTES);
+    }
+}
