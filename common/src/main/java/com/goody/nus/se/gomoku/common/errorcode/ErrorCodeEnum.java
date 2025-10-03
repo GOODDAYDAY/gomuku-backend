@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku.web.base.errorcode;
+package com.goody.nus.se.gomoku.common.errorcode;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;

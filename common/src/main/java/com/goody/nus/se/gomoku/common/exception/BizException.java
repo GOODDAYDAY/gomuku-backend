@@ -1,6 +1,6 @@
-package com.goody.nus.se.gomoku.web.base.exception;
+package com.goody.nus.se.gomoku.common.exception;
 
-import com.goody.nus.se.gomoku.web.base.errorcode.ErrorCodeEnum;
+import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
