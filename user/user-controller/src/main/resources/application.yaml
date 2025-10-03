@@ -1,1 +1,19 @@
-spring.application.name: user
+server:
+  servlet:
+    context-path: /user
+  port: 8081
+
+spring:
+  application.name: user
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/gomoku?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8
+    username: haotian
+    password: qwe123qwe123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 2
+# mybatis name rule
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
