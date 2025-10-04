@@ -63,7 +63,7 @@
       <property name="enableSubPackages" value="true" />
     </javaClientGenerator>
 
-    <table schema="gomoku" tableName="example">
+    <table schema="gomoku" tableName="user">
       <property name="useActualColumnNames" value="false"/>
     </table>
 

@@ -1,0 +1,34 @@
+stages:
+  # Maven compilation and packaging
+  - build
+
+variables:
+  # Set JDK 17 environment variable (adjust path based on host OS)
+  JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+  # Maven local repository path
+  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
+  IMAGE_TAG: $CI_COMMIT_SHORT_SHA                    # Tag using commit short SHA
+  REGISTRY_URL: $CI_REGISTRY                         # GitLab Registry URL (auto-injected)
+
+# ------------------------------
+# 1. Maven Build Stage
+# ------------------------------
+build:
+  stage: build
+  # Shell Runner uses host environment directly (no need for Docker image)
+  script:
+    - echo "CI_REGISTRY=$CI_REGISTRY"
+    - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
+    - echo "=== Checking Environment ==="
+    # Verify JDK 17 installation
+    - java -version
+    # Verify Maven installation
+    - mvn -v
+    - echo "=== Starting Build ==="
+    # Execute full build lifecycle
+    - mvn clean package
+    # docker-compose -f docker-compose.yml -f docker-compose.test.yml up -d
+  only:
+    # Trigger only on develop branch changes
+    - develop
+

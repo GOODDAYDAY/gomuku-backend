@@ -1,7 +1,7 @@
 package com.goody.nus.se.gomoku.web.base.response;
 
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
-import com.goody.nus.se.gomoku.web.base.errorcode.ErrorCodeEnum;
+import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
