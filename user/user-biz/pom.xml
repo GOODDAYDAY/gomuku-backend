@@ -21,6 +21,11 @@
     <!-- User modules -->
     <dependency>
       <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>user-api</artifactId>
+      <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
       <artifactId>user-common</artifactId>
       <version>${revision}</version>
     </dependency>

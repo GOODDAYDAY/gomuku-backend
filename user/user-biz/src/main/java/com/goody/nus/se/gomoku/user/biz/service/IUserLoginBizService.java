@@ -1,5 +1,10 @@
 package com.goody.nus.se.gomoku.user.biz.service;
 
+import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+
 /**
  * user login biz service
  *
@@ -14,4 +19,20 @@ public interface IUserLoginBizService {
      * @return public key
      */
     String publicKey();
+
+    /**
+     * Register a new user
+     *
+     * @param request user registration request
+     * @return user registration response
+     */
+    UserRegisterResponse register(UserRegisterRequest request);
+
+    /**
+     * User login
+     *
+     * @param request user login request
+     * @return user login response
+     */
+    UserLoginResponse login(UserLoginRequest request);
 }

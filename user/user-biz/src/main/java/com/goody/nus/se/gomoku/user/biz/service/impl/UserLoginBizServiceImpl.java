@@ -1,13 +1,27 @@
 package com.goody.nus.se.gomoku.user.biz.service.impl;
 
 import com.goody.nus.se.gomoku.common.exception.BizException;
+import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckerReentrantThreadLocal;
+import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckers;
+import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
+import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
+import com.goody.nus.se.gomoku.user.security.service.IPasswordHashService;
 import com.goody.nus.se.gomoku.user.security.service.IRsaSecurityService;
+import com.goody.nus.se.gomoku.user.service.interfaces.IUserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.UNKNOWN_ERROR;
+import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_RETRIEVE_USER;
+import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_SAVE_USER;
+import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_INVALID_PASSWORD;
+import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_USER_NOT_FOUND;
 
 /**
  * {@link IUserLoginBizService} impl
@@ -21,14 +35,131 @@ import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.UNKNOWN_ERR
 public class UserLoginBizServiceImpl implements IUserLoginBizService {
 
     private final IRsaSecurityService rsaSecurityService;
+    private final IPasswordHashService passwordHashService;
+    private final IUserService userService;
 
     @Override
     public String publicKey() {
+        log.debug("Retrieving RSA public key");
         try {
             return this.rsaSecurityService.publicKey();
         } catch (Exception e) {
-            log.warn("Failed to get public key", e);
+            log.error("Failed to retrieve RSA public key", e);
             throw new BizException(UNKNOWN_ERROR);
         }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @ValueCheckers(checkers = {
+            @ValueCheckers.ValueChecker(method = "validateEmailUniqueness", keys = "#request.email", handler = UserValidationBizServiceImpl.class),
+            @ValueCheckers.ValueChecker(method = "validateNicknameUniqueness", keys = "#request.nickname", handler = UserValidationBizServiceImpl.class)
+    })
+    public UserRegisterResponse register(UserRegisterRequest request) {
+        log.info("User registration started: email={}, nickname={}", request.getEmail(), request.getNickname());
+        // 1. Decrypt password from RSA encryption
+        String plainPassword;
+        try {
+            plainPassword = passwordHashService.decryptPassword(request.getEncryptedPassword());
+        } catch (Exception e) {
+            log.warn("Failed to decrypt password during registration: email={}", request.getEmail());
+            throw new BizException(USER_INVALID_PASSWORD);
+        }
+
+        // 2. Generate UUID salt
+        String salt = passwordHashService.generateSalt();
+
+        // 3. Hash password with salt
+        String passwordHash = passwordHashService.hashPassword(plainPassword, salt);
+
+        // 4. Create user entity
+        UserDTO userDTO = UserDTO.builder()
+                .email(request.getEmail())
+                .nickname(request.getNickname())
+                .passwordHash(passwordHash)
+                .passwordSalt(salt)
+                .avatarUrl(request.getAvatarUrl() != null ? request.getAvatarUrl() : "")
+                .avatarBase64(request.getAvatarBase64() != null ? request.getAvatarBase64() : "")
+                .country(request.getCountry() != null ? request.getCountry() : "")
+                .gender(request.getGender() != null ? request.getGender() : (byte) 0)
+                .status((byte) 1)
+                .build();
+
+        // 5. Save to database
+        log.debug("Saving user to database: email={}", request.getEmail());
+        Long result = userService.save(userDTO);
+        if (result == 0) {
+            log.error("Failed to save user to database: email={}", request.getEmail());
+            throw new BizException(USER_FAILED_TO_SAVE_USER);
+        }
+
+        // 6. Query the saved user to get the generated ID
+        UserDTO savedUser = userService.findByEmail(request.getEmail());
+        if (savedUser == null) {
+            log.error("Failed to retrieve saved user: email={}", request.getEmail());
+            throw new BizException(USER_FAILED_TO_RETRIEVE_USER);
+        }
+
+        log.info("User registration completed successfully: userId={}, email={}", savedUser.getId(), savedUser.getEmail());
+        // 7. Build response
+        return UserRegisterResponse.builder()
+                .userId(savedUser.getId())
+                .email(savedUser.getEmail())
+                .nickname(savedUser.getNickname())
+                .avatarUrl(savedUser.getAvatarUrl())
+                .country(savedUser.getCountry())
+                .gender(savedUser.getGender())
+                .status(savedUser.getStatus())
+                .createdAt(savedUser.getCreatedAt())
+                .build();
+    }
+
+    @Override
+    @ValueCheckers(checkers = {
+            @ValueCheckers.ValueChecker(method = "validateAccountStatus", keys = "#request.username", handler = UserValidationBizServiceImpl.class)
+    })
+    public UserLoginResponse login(UserLoginRequest request) {
+        log.info("User login started: username={}", request.getUsername());
+
+        // 1. Get user from ThreadLocal (already queried and validated by ValueChecker)
+        UserDTO user = ValueCheckerReentrantThreadLocal.get(UserDTO.class, () -> {
+            throw new BizException(USER_USER_NOT_FOUND);
+        });
+
+        // 2. Decrypt password from RSA encryption
+        String plainPassword;
+        try {
+            plainPassword = passwordHashService.decryptPassword(request.getEncryptedPassword());
+        } catch (Exception e) {
+            log.warn("Failed to decrypt password during login: username={}", request.getUsername());
+            throw new BizException(USER_INVALID_PASSWORD);
+        }
+
+        // 3. Verify password with stored salt
+        log.debug("Verifying password for userId={}", user.getId());
+        boolean passwordMatches = passwordHashService.verifyPassword(
+                plainPassword,
+                user.getPasswordHash(),
+                user.getPasswordSalt()
+        );
+
+        if (!passwordMatches) {
+            log.warn("Invalid password for userId={}", user.getId());
+            throw new BizException(USER_INVALID_PASSWORD);
+        }
+
+        // 4. Generate authentication token (placeholder - JWT implementation needed)
+        String token = "TODO_JWT_TOKEN"; // TODO: Implement JWT token generation
+
+        log.info("User login completed successfully: userId={}, email={}", user.getId(), user.getEmail());
+
+        // 5. Build response
+        return UserLoginResponse.builder()
+                .userId(user.getId())
+                .email(user.getEmail())
+                .nickname(user.getNickname())
+                .avatarUrl(user.getAvatarUrl())
+                .token(token)
+                .build();
     }
 }

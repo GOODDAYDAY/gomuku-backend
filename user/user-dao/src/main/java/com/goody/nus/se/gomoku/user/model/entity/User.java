@@ -42,6 +42,13 @@ public class User implements Serializable {
 
     /**
      * Database Column Remarks:
+     *   UUID-based password salt
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.password_salt")
+    private String passwordSalt;
+
+    /**
+     * Database Column Remarks:
      *   Avatar URL
      */
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.avatar_url")
@@ -81,6 +88,13 @@ public class User implements Serializable {
      */
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.updated_at")
     private LocalDateTime updatedAt;
+
+    /**
+     * Database Column Remarks:
+     *   Avatar base64
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.avatar_base64")
+    private String avatarBase64;
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
     private static final long serialVersionUID = 1L;
@@ -147,6 +161,22 @@ public class User implements Serializable {
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.password_hash")
     public void setPasswordHash(String passwordHash) {
         this.passwordHash = passwordHash == null ? null : passwordHash.trim();
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.password_salt")
+    public String getPasswordSalt() {
+        return passwordSalt;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
+    public User withPasswordSalt(String passwordSalt) {
+        this.setPasswordSalt(passwordSalt);
+        return this;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.password_salt")
+    public void setPasswordSalt(String passwordSalt) {
+        this.passwordSalt = passwordSalt == null ? null : passwordSalt.trim();
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.avatar_url")
@@ -245,6 +275,22 @@ public class User implements Serializable {
         this.updatedAt = updatedAt;
     }
 
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.avatar_base64")
+    public String getAvatarBase64() {
+        return avatarBase64;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
+    public User withAvatarBase64(String avatarBase64) {
+        this.setAvatarBase64(avatarBase64);
+        return this;
+    }
+
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.avatar_base64")
+    public void setAvatarBase64(String avatarBase64) {
+        this.avatarBase64 = avatarBase64 == null ? null : avatarBase64.trim();
+    }
+
     @Override
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
     public boolean equals(Object that) {
@@ -262,12 +308,14 @@ public class User implements Serializable {
             && (this.getEmail() == null ? other.getEmail() == null : this.getEmail().equals(other.getEmail()))
             && (this.getNickname() == null ? other.getNickname() == null : this.getNickname().equals(other.getNickname()))
             && (this.getPasswordHash() == null ? other.getPasswordHash() == null : this.getPasswordHash().equals(other.getPasswordHash()))
+            && (this.getPasswordSalt() == null ? other.getPasswordSalt() == null : this.getPasswordSalt().equals(other.getPasswordSalt()))
             && (this.getAvatarUrl() == null ? other.getAvatarUrl() == null : this.getAvatarUrl().equals(other.getAvatarUrl()))
             && (this.getCountry() == null ? other.getCountry() == null : this.getCountry().equals(other.getCountry()))
             && (this.getGender() == null ? other.getGender() == null : this.getGender().equals(other.getGender()))
             && (this.getStatus() == null ? other.getStatus() == null : this.getStatus().equals(other.getStatus()))
             && (this.getCreatedAt() == null ? other.getCreatedAt() == null : this.getCreatedAt().equals(other.getCreatedAt()))
-            && (this.getUpdatedAt() == null ? other.getUpdatedAt() == null : this.getUpdatedAt().equals(other.getUpdatedAt()));
+            && (this.getUpdatedAt() == null ? other.getUpdatedAt() == null : this.getUpdatedAt().equals(other.getUpdatedAt()))
+            && (this.getAvatarBase64() == null ? other.getAvatarBase64() == null : this.getAvatarBase64().equals(other.getAvatarBase64()));
     }
 
     @Override
@@ -279,12 +327,14 @@ public class User implements Serializable {
         result = prime * result + ((getEmail() == null) ? 0 : getEmail().hashCode());
         result = prime * result + ((getNickname() == null) ? 0 : getNickname().hashCode());
         result = prime * result + ((getPasswordHash() == null) ? 0 : getPasswordHash().hashCode());
+        result = prime * result + ((getPasswordSalt() == null) ? 0 : getPasswordSalt().hashCode());
         result = prime * result + ((getAvatarUrl() == null) ? 0 : getAvatarUrl().hashCode());
         result = prime * result + ((getCountry() == null) ? 0 : getCountry().hashCode());
         result = prime * result + ((getGender() == null) ? 0 : getGender().hashCode());
         result = prime * result + ((getStatus() == null) ? 0 : getStatus().hashCode());
         result = prime * result + ((getCreatedAt() == null) ? 0 : getCreatedAt().hashCode());
         result = prime * result + ((getUpdatedAt() == null) ? 0 : getUpdatedAt().hashCode());
+        result = prime * result + ((getAvatarBase64() == null) ? 0 : getAvatarBase64().hashCode());
         return result;
     }
 
@@ -299,12 +349,14 @@ public class User implements Serializable {
         sb.append(", email=").append(email);
         sb.append(", nickname=").append(nickname);
         sb.append(", passwordHash=").append(passwordHash);
+        sb.append(", passwordSalt=").append(passwordSalt);
         sb.append(", avatarUrl=").append(avatarUrl);
         sb.append(", country=").append(country);
         sb.append(", gender=").append(gender);
         sb.append(", status=").append(status);
         sb.append(", createdAt=").append(createdAt);
         sb.append(", updatedAt=").append(updatedAt);
+        sb.append(", avatarBase64=").append(avatarBase64);
         sb.append(", serialVersionUID=").append(serialVersionUID);
         sb.append("]");
         return sb.toString();
