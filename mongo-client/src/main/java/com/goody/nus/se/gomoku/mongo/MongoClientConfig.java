@@ -12,10 +12,6 @@ import org.springframework.data.mongodb.config.AbstractMongoClientConfiguration;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 
-docker run
-name redis -d --
-e REDIS_PASSWORD = your_strong_password -p 6379:6379-
-
 /**
  * MongoDB Configuration
  * Connects to MongoDB Atlas cluster with TLS support
@@ -53,4 +49,3 @@ public class MongoClientConfig extends AbstractMongoClientConfiguration {
         return new MongoTemplate(mongoClient(), getDatabaseName());
     }
 }
-redis:8.0.4redis-server --requirepass "${REDIS_PASSWORD}"

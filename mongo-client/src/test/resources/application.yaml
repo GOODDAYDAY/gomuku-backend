@@ -3,9 +3,9 @@ spring:
     mongodb:
       # MongoDB Atlas connection URI with TLS enabled
       # Format: mongodb+srv://<username>:<password>@<cluster-url>/<database>?authSource=admin&replicaSet=<replicaSet>
-      uri: mongodb+srv://doadmin:9g5z6W2T4p7mA03u@db-mongodb-sgp1-31316-978edd54.mongo.ondigitalocean.com/admin?authSource=admin&replicaSet=db-mongodb-sgp1-31316&tls=true
+      uri: mongodb://admin:HcssWI5F6egkodUi1KY5xiODQd2ItDmZ@mongo.goodyhao.me:8202
       # Default database name
-      database: admin
+      database: test_gomoku
 
 logging:
   level:
