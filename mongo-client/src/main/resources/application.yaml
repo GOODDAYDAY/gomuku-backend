@@ -1,0 +1,13 @@
+spring:
+  data:
+    mongodb:
+      # MongoDB Atlas connection URI with TLS enabled
+      # Format: mongodb+srv://<username>:<password>@<cluster-url>/<database>?authSource=admin&replicaSet=<replicaSet>
+      uri: mongodb+srv://doadmin:9g5z6W2T4p7mA03u@db-mongodb-sgp1-31316-978edd54.mongo.ondigitalocean.com/admin?authSource=admin&replicaSet=db-mongodb-sgp1-31316&tls=true
+      # Default database name
+      database: admin
+
+logging:
+  level:
+    org.springframework.data.mongodb: DEBUG
+    com.mongodb: DEBUG

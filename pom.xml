@@ -15,6 +15,7 @@
     <module>ranking</module>
     <module>gateway</module>
     <module>web-base</module>
+    <module>mongo-client</module>
   </modules>
 
   <properties>
