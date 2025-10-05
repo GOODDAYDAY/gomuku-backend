@@ -28,7 +28,7 @@ public enum ErrorCodeEnum {
     VERSION_TOO_LOW(11),
     FUNCTION_PAUSE_TEMPORARY(12),
 
-    // User related errors (10000-1100)
+    // User related errors (10000-11000)
     USER_EMAIL_ALREADY_EXISTS(10000),
     USER_NICKNAME_ALREADY_EXISTS(10001),
     USER_USER_NOT_FOUND(10002),
