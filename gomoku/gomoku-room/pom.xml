@@ -23,6 +23,11 @@
       <artifactId>gomoku-dao</artifactId>
         <version>${revision}</version>
     </dependency>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>gomoku-biz</artifactId>
+        <version>${revision}</version>
+    </dependency>
   </dependencies>
 
   <build>

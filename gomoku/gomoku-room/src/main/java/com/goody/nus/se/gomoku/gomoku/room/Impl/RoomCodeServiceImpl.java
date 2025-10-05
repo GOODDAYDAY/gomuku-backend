@@ -4,7 +4,7 @@ import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.goody.nus.se.gomoku.gomoku.model.dao.room.RoomCodeDao;
-
+import com.goody.nus.se.gomoku.gomoku.biz.bizException;
 import java.util.Random;
 
 /**
@@ -27,6 +27,6 @@ public class RoomCodeServiceImpl implements RoomCodeService {
                 return roomCode;
             }
         }
-        throw new RuntimeException("Failed to generate unique room code after " + maxTry + " attempts");
+        throw new bizException("500", "Cannot create room code", null);
     }
 }
