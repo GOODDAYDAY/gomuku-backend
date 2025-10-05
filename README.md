@@ -209,6 +209,3 @@ For support and questions:
 ---
 
 Built with ❤️ by the GoMuKu Team
-
-docker run -d --name redis -p 6379:6379 -v /root/redis/data:/data -e REDIS_PASSWORD=your_strong_password redis:latest
-redis-server --requirepass "${REDIS_PASSWORD}"
