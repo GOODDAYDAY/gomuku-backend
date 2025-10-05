@@ -1,16 +1,19 @@
 package com.goody.nus.se.gomoku.gomoku.controller;
 
 import com.goody.nus.se.gomoku.gomoku.api.reponse.CreateRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/lobby")
-public class RoomCreateController {
+public class RoomController {
     @Autowired
     private RoomCodeService roomCodeService;
 
@@ -22,6 +25,17 @@ public class RoomCreateController {
     public ApiResult<CreateRoomResponse> createRoom(){
         String roomCode = roomCodeService.createRoom();
         CreateRoomResponse response = new CreateRoomResponse(roomCode);
+        return ApiResult.success(response);
+    }
+
+    /**
+     * Join the room with room code
+     * TODO
+     * @author LiYuanXing
+     */
+    @PostMapping("/join-room")
+    public ApiResult<JoinRoomResponse> joinRoom(@RequestBody JoinRoomRequest request){
+        JoinRoomResponse response = roomCodeService.joinRoom(request);
         return ApiResult.success(response);
     }
 }
