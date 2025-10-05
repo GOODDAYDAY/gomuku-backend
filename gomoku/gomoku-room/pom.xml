@@ -28,6 +28,11 @@
       <artifactId>gomoku-biz</artifactId>
         <version>${revision}</version>
     </dependency>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>gomoku-controller</artifactId>
+      <version>${revision}</version>
+    </dependency>
   </dependencies>
 
   <build>
