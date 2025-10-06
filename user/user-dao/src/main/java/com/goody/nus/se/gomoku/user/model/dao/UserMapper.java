@@ -34,7 +34,7 @@ import org.mybatis.dynamic.sql.util.mybatis3.MyBatis3Utils;
 @Mapper
 public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, CommonInsertMapper<User>, CommonUpdateMapper {
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
-    BasicColumn[] selectList = BasicColumn.columnList(id, email, nickname, passwordHash, avatarUrl, country, gender, status, createdAt, updatedAt);
+    BasicColumn[] selectList = BasicColumn.columnList(id, email, nickname, passwordHash, passwordSalt, avatarUrl, country, gender, status, createdAt, updatedAt, avatarBase64);
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
     @SelectProvider(type=SqlProviderAdapter.class, method="select")
@@ -43,12 +43,14 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
         @Result(column="email", property="email", jdbcType=JdbcType.VARCHAR),
         @Result(column="nickname", property="nickname", jdbcType=JdbcType.VARCHAR),
         @Result(column="password_hash", property="passwordHash", jdbcType=JdbcType.CHAR),
+        @Result(column="password_salt", property="passwordSalt", jdbcType=JdbcType.CHAR),
         @Result(column="avatar_url", property="avatarUrl", jdbcType=JdbcType.VARCHAR),
         @Result(column="country", property="country", jdbcType=JdbcType.VARCHAR),
         @Result(column="gender", property="gender", jdbcType=JdbcType.TINYINT),
         @Result(column="status", property="status", jdbcType=JdbcType.TINYINT),
         @Result(column="created_at", property="createdAt", jdbcType=JdbcType.TIMESTAMP),
-        @Result(column="updated_at", property="updatedAt", jdbcType=JdbcType.TIMESTAMP)
+        @Result(column="updated_at", property="updatedAt", jdbcType=JdbcType.TIMESTAMP),
+        @Result(column="avatar_base64", property="avatarBase64", jdbcType=JdbcType.LONGVARCHAR)
     })
     List<User> selectMany(SelectStatementProvider selectStatement);
 
@@ -81,12 +83,14 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
             .map(email).toProperty("email")
             .map(nickname).toProperty("nickname")
             .map(passwordHash).toProperty("passwordHash")
+            .map(passwordSalt).toProperty("passwordSalt")
             .map(avatarUrl).toProperty("avatarUrl")
             .map(country).toProperty("country")
             .map(gender).toProperty("gender")
             .map(status).toProperty("status")
             .map(createdAt).toProperty("createdAt")
             .map(updatedAt).toProperty("updatedAt")
+            .map(avatarBase64).toProperty("avatarBase64")
         );
     }
 
@@ -97,12 +101,14 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
             .map(email).toProperty("email")
             .map(nickname).toProperty("nickname")
             .map(passwordHash).toProperty("passwordHash")
+            .map(passwordSalt).toProperty("passwordSalt")
             .map(avatarUrl).toProperty("avatarUrl")
             .map(country).toProperty("country")
             .map(gender).toProperty("gender")
             .map(status).toProperty("status")
             .map(createdAt).toProperty("createdAt")
             .map(updatedAt).toProperty("updatedAt")
+            .map(avatarBase64).toProperty("avatarBase64")
         );
     }
 
@@ -113,12 +119,14 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
             .map(email).toPropertyWhenPresent("email", row::getEmail)
             .map(nickname).toPropertyWhenPresent("nickname", row::getNickname)
             .map(passwordHash).toPropertyWhenPresent("passwordHash", row::getPasswordHash)
+            .map(passwordSalt).toPropertyWhenPresent("passwordSalt", row::getPasswordSalt)
             .map(avatarUrl).toPropertyWhenPresent("avatarUrl", row::getAvatarUrl)
             .map(country).toPropertyWhenPresent("country", row::getCountry)
             .map(gender).toPropertyWhenPresent("gender", row::getGender)
             .map(status).toPropertyWhenPresent("status", row::getStatus)
             .map(createdAt).toPropertyWhenPresent("createdAt", row::getCreatedAt)
             .map(updatedAt).toPropertyWhenPresent("updatedAt", row::getUpdatedAt)
+            .map(avatarBase64).toPropertyWhenPresent("avatarBase64", row::getAvatarBase64)
         );
     }
 
@@ -155,12 +163,14 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
                 .set(email).equalTo(row::getEmail)
                 .set(nickname).equalTo(row::getNickname)
                 .set(passwordHash).equalTo(row::getPasswordHash)
+                .set(passwordSalt).equalTo(row::getPasswordSalt)
                 .set(avatarUrl).equalTo(row::getAvatarUrl)
                 .set(country).equalTo(row::getCountry)
                 .set(gender).equalTo(row::getGender)
                 .set(status).equalTo(row::getStatus)
                 .set(createdAt).equalTo(row::getCreatedAt)
-                .set(updatedAt).equalTo(row::getUpdatedAt);
+                .set(updatedAt).equalTo(row::getUpdatedAt)
+                .set(avatarBase64).equalTo(row::getAvatarBase64);
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
@@ -169,12 +179,14 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
                 .set(email).equalToWhenPresent(row::getEmail)
                 .set(nickname).equalToWhenPresent(row::getNickname)
                 .set(passwordHash).equalToWhenPresent(row::getPasswordHash)
+                .set(passwordSalt).equalToWhenPresent(row::getPasswordSalt)
                 .set(avatarUrl).equalToWhenPresent(row::getAvatarUrl)
                 .set(country).equalToWhenPresent(row::getCountry)
                 .set(gender).equalToWhenPresent(row::getGender)
                 .set(status).equalToWhenPresent(row::getStatus)
                 .set(createdAt).equalToWhenPresent(row::getCreatedAt)
-                .set(updatedAt).equalToWhenPresent(row::getUpdatedAt);
+                .set(updatedAt).equalToWhenPresent(row::getUpdatedAt)
+                .set(avatarBase64).equalToWhenPresent(row::getAvatarBase64);
     }
 
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
@@ -183,12 +195,14 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
             c.set(email).equalTo(row::getEmail)
             .set(nickname).equalTo(row::getNickname)
             .set(passwordHash).equalTo(row::getPasswordHash)
+            .set(passwordSalt).equalTo(row::getPasswordSalt)
             .set(avatarUrl).equalTo(row::getAvatarUrl)
             .set(country).equalTo(row::getCountry)
             .set(gender).equalTo(row::getGender)
             .set(status).equalTo(row::getStatus)
             .set(createdAt).equalTo(row::getCreatedAt)
             .set(updatedAt).equalTo(row::getUpdatedAt)
+            .set(avatarBase64).equalTo(row::getAvatarBase64)
             .where(id, isEqualTo(row::getId))
         );
     }
@@ -199,72 +213,74 @@ public interface UserMapper extends CommonCountMapper, CommonDeleteMapper, Commo
             c.set(email).equalToWhenPresent(row::getEmail)
             .set(nickname).equalToWhenPresent(row::getNickname)
             .set(passwordHash).equalToWhenPresent(row::getPasswordHash)
+            .set(passwordSalt).equalToWhenPresent(row::getPasswordSalt)
             .set(avatarUrl).equalToWhenPresent(row::getAvatarUrl)
             .set(country).equalToWhenPresent(row::getCountry)
             .set(gender).equalToWhenPresent(row::getGender)
             .set(status).equalToWhenPresent(row::getStatus)
             .set(createdAt).equalToWhenPresent(row::getCreatedAt)
             .set(updatedAt).equalToWhenPresent(row::getUpdatedAt)
+            .set(avatarBase64).equalToWhenPresent(row::getAvatarBase64)
             .where(id, isEqualTo(row::getId))
         );
     }
 
     @Insert({"<script>" +
             " INSERT IGNORE INTO user" +
-              " (`id`, `email`, `nickname`, `password_hash`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`)" +
+              " (`id`, `email`, `nickname`, `password_hash`, `password_salt`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`, `avatar_base64`)" +
             " VALUES" +
-              "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt})" +
+              "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.passwordSalt}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt}, #{item.avatarBase64})" +
         "</script>"})
     void insertIgnoreCustom(@Param("item") User record);
 
     @Insert({"<script>" +
             " INSERT IGNORE INTO user" +
-            " (`id`, `email`, `nickname`, `password_hash`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`)" +
+            " (`id`, `email`, `nickname`, `password_hash`, `password_salt`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`, `avatar_base64`)" +
             " VALUES" +
             "<foreach collection='items' item='item' separator=','>" +
-               "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt})" +
+               "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.passwordSalt}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt}, #{item.avatarBase64})" +
             "</foreach> " +
         "</script>"})
     void insertIgnoreBatchCustom(@Param("items") Collection<User> records);
 
     @Insert({"<script>" +
             " INSERT INTO user" +
-              "(`id`, `email`, `nickname`, `password_hash`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`)" +
+              "(`id`, `email`, `nickname`, `password_hash`, `password_salt`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`, `avatar_base64`)" +
             " VALUES" +
-              "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt})" +
+              "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.passwordSalt}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt}, #{item.avatarBase64})" +
             " AS r" +
             " ON DUPLICATE KEY UPDATE" +
-            "  email = r.email, nickname = r.nickname, password_hash = r.password_hash, avatar_url = r.avatar_url, country = r.country, gender = r.gender, status = r.status, created_at = r.created_at, updated_at = r.updated_at" +
+            "  email = r.email, nickname = r.nickname, password_hash = r.password_hash, password_salt = r.password_salt, avatar_url = r.avatar_url, country = r.country, gender = r.gender, status = r.status, created_at = r.created_at, updated_at = r.updated_at" +
         "</script>"})
     void insertOnDuplicateKeyCustom(@Param("item") User record);
 
     @Insert({"<script>" +
             " INSERT INTO user" +
-            " (`id`, `email`, `nickname`, `password_hash`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`)" +
+            " (`id`, `email`, `nickname`, `password_hash`, `password_salt`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`, `avatar_base64`)" +
             " values" +
             "<foreach collection='items' item='item' separator=','>" +
-               "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt})" +
+               "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.passwordSalt}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt}, #{item.avatarBase64})" +
             "</foreach> " +
             " AS r" +
             " ON DUPLICATE KEY UPDATE" +
-            "  email = r.email, nickname = r.nickname, password_hash = r.password_hash, avatar_url = r.avatar_url, country = r.country, gender = r.gender, status = r.status, created_at = r.created_at, updated_at = r.updated_at" +
+            "  email = r.email, nickname = r.nickname, password_hash = r.password_hash, password_salt = r.password_salt, avatar_url = r.avatar_url, country = r.country, gender = r.gender, status = r.status, created_at = r.created_at, updated_at = r.updated_at" +
         "</script>"})
     void insertOnDuplicateKeyBatchCustom(@Param("items") Collection<User> records);
 
     @Insert({"<script>" +
             " REPLACE INTO user" +
-              " (`id`, `email`, `nickname`, `password_hash`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`)" +
+              " (`id`, `email`, `nickname`, `password_hash`, `password_salt`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`, `avatar_base64`)" +
             " VALUES" +
-              "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt})" +
+              "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.passwordSalt}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt}, #{item.avatarBase64})" +
         "</script>"})
     void replaceIntoCustom(@Param("item") User record);
 
     @Insert({"<script>" +
             " REPLACE INTO user" +
-            " (`id`, `email`, `nickname`, `password_hash`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`)" +
+            " (`id`, `email`, `nickname`, `password_hash`, `password_salt`, `avatar_url`, `country`, `gender`, `status`, `created_at`, `updated_at`, `avatar_base64`)" +
             " VALUES" +
             "<foreach collection='items' item='item' separator=','>" +
-               "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt})" +
+               "(#{item.id}, #{item.email}, #{item.nickname}, #{item.passwordHash}, #{item.passwordSalt}, #{item.avatarUrl}, #{item.country}, #{item.gender}, #{item.status}, #{item.createdAt}, #{item.updatedAt}, #{item.avatarBase64})" +
             "</foreach> " +
         "</script>"})
     void replaceIntoBatchCustom(@Param("items") Collection<User> records);

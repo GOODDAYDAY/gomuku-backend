@@ -1,12 +1,16 @@
 package com.goody.nus.se.gomoku.user.controller;
 
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
+import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -20,6 +24,7 @@ import java.util.concurrent.Executor;
  * @since 1.0.0
  */
 @RestController
+@RequestMapping("/api/user")
 @RequiredArgsConstructor
 public class UserLoginController {
 
@@ -29,11 +34,44 @@ public class UserLoginController {
     @Lazy
     private Executor bizThreadPool;
 
+    /**
+     * Get RSA public key for client to encrypt password
+     *
+     * @return public key in PEM format
+     */
     @GetMapping("/public-key")
     public CompletionStage<ApiResult<String>> publicKey() {
         return CompletableFuture.supplyAsync(() -> {
             final String publicKey = userLoginBizService.publicKey();
             return ApiResult.success(publicKey);
+        }, bizThreadPool);
+    }
+
+    /**
+     * User registration
+     *
+     * @param request user registration request
+     * @return user registration response
+     */
+    @PostMapping("/register")
+    public CompletionStage<ApiResult<UserRegisterResponse>> register(@Valid @RequestBody UserRegisterRequest request) {
+        return CompletableFuture.supplyAsync(() -> {
+            final UserRegisterResponse response = userLoginBizService.register(request);
+            return ApiResult.success(response);
+        }, bizThreadPool);
+    }
+
+    /**
+     * User login
+     *
+     * @param request user login request
+     * @return user login response with token
+     */
+    @PostMapping("/login")
+    public CompletionStage<ApiResult<UserLoginResponse>> login(@Valid @RequestBody UserLoginRequest request) {
+        return CompletableFuture.supplyAsync(() -> {
+            final UserLoginResponse response = userLoginBizService.login(request);
+            return ApiResult.success(response);
         }, bizThreadPool);
     }
 }

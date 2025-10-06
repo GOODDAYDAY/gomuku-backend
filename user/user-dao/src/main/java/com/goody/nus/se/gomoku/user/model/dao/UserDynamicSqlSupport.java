@@ -40,6 +40,13 @@ public final class UserDynamicSqlSupport {
 
     /**
      * Database Column Remarks:
+     *   UUID-based password salt
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.password_salt")
+    public static final SqlColumn<String> passwordSalt = user.passwordSalt;
+
+    /**
+     * Database Column Remarks:
      *   Avatar URL
      */
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.avatar_url")
@@ -80,6 +87,13 @@ public final class UserDynamicSqlSupport {
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.updated_at")
     public static final SqlColumn<LocalDateTime> updatedAt = user.updatedAt;
 
+    /**
+     * Database Column Remarks:
+     *   Avatar base64
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: user.avatar_base64")
+    public static final SqlColumn<String> avatarBase64 = user.avatarBase64;
+
     @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source Table: user")
     public static final class User extends AliasableSqlTable<User> {
         public final SqlColumn<Long> id = column("id", JDBCType.BIGINT);
@@ -89,6 +103,8 @@ public final class UserDynamicSqlSupport {
         public final SqlColumn<String> nickname = column("nickname", JDBCType.VARCHAR);
 
         public final SqlColumn<String> passwordHash = column("password_hash", JDBCType.CHAR);
+
+        public final SqlColumn<String> passwordSalt = column("password_salt", JDBCType.CHAR);
 
         public final SqlColumn<String> avatarUrl = column("avatar_url", JDBCType.VARCHAR);
 
@@ -101,6 +117,8 @@ public final class UserDynamicSqlSupport {
         public final SqlColumn<LocalDateTime> createdAt = column("created_at", JDBCType.TIMESTAMP);
 
         public final SqlColumn<LocalDateTime> updatedAt = column("updated_at", JDBCType.TIMESTAMP);
+
+        public final SqlColumn<String> avatarBase64 = column("avatar_base64", JDBCType.LONGVARCHAR);
 
         public User() {
             super("user", User::new);
