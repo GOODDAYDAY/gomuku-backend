@@ -37,6 +37,11 @@ public class UserDTO {
     private String passwordHash;
 
     /**
+     * UUID-based password salt
+     */
+    private String passwordSalt;
+
+    /**
      * Avatar URL
      */
     private String avatarUrl;
@@ -66,6 +71,11 @@ public class UserDTO {
      */
     private LocalDateTime updatedAt;
 
+    /**
+     * Avatar base64
+     */
+    private String avatarBase64;
+
     public static UserDTO fromEntity(User entity) {
         if (entity == null) {
             return null;
@@ -76,12 +86,14 @@ public class UserDTO {
             .email(entity.getEmail())
             .nickname(entity.getNickname())
             .passwordHash(entity.getPasswordHash())
+            .passwordSalt(entity.getPasswordSalt())
             .avatarUrl(entity.getAvatarUrl())
             .country(entity.getCountry())
             .gender(entity.getGender())
             .status(entity.getStatus())
             .createdAt(entity.getCreatedAt())
             .updatedAt(entity.getUpdatedAt())
+            .avatarBase64(entity.getAvatarBase64())
             .build();
     }
 
@@ -91,12 +103,14 @@ public class UserDTO {
             .withEmail(this.email)
             .withNickname(this.nickname)
             .withPasswordHash(this.passwordHash)
+            .withPasswordSalt(this.passwordSalt)
             .withAvatarUrl(this.avatarUrl)
             .withCountry(this.country)
             .withGender(this.gender)
             .withStatus(this.status)
             .withCreatedAt(this.createdAt)
             .withUpdatedAt(this.updatedAt)
+            .withAvatarBase64(this.avatarBase64)
             ;
     }
 }

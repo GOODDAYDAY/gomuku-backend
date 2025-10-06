@@ -111,13 +111,13 @@ public class ServiceGeneratorPlugin extends PluginAdapter {
         Method save = new Method("save");
         save.setVisibility(JavaVisibility.PUBLIC);
         save.setAbstract(true);
-        save.setReturnType(new FullyQualifiedJavaType("int"));
+        save.setReturnType(new FullyQualifiedJavaType("Long"));
         save.addParameter(new Parameter(dtoType, "dto"));
         save.addJavaDocLine("/**");
         save.addJavaDocLine(" * Save a single entity");
         save.addJavaDocLine(" *");
         save.addJavaDocLine(" * @param dto the DTO object to save");
-        save.addJavaDocLine(" * @return number of affected rows, 1 for success, 0 for failure");
+        save.addJavaDocLine(" * @return primary key id of saved entity, null if failed");
         save.addJavaDocLine(" */");
         serviceInterface.addMethod(save);
 
@@ -227,10 +227,12 @@ public class ServiceGeneratorPlugin extends PluginAdapter {
         serviceImpl.setVisibility(JavaVisibility.PUBLIC);
 
         // Add imports
+        serviceImpl.addImportedType(new FullyQualifiedJavaType("com.goody.nus.se.gomoku.common.util.UidGeneratorUtil"));
         serviceImpl.addImportedType(new FullyQualifiedJavaType("org.springframework.stereotype.Service"));
         serviceImpl.addImportedType(new FullyQualifiedJavaType("org.springframework.beans.factory.annotation.Autowired"));
         serviceImpl.addImportedType(new FullyQualifiedJavaType("java.util.List"));
         serviceImpl.addImportedType(new FullyQualifiedJavaType("java.util.stream.Collectors"));
+        serviceImpl.addImportedType(new FullyQualifiedJavaType("java.time.LocalDateTime"));
 
         // Add interface and DTO imports
         FullyQualifiedJavaType serviceInterfaceType = new FullyQualifiedJavaType(serviceInterfacePackage + "." + serviceInterfaceClassName);
@@ -308,14 +310,19 @@ public class ServiceGeneratorPlugin extends PluginAdapter {
         Method save = new Method("save");
         save.setVisibility(JavaVisibility.PUBLIC);
         save.addAnnotation("@Override");
-        save.setReturnType(new FullyQualifiedJavaType("int"));
+        save.setReturnType(new FullyQualifiedJavaType("Long"));
         save.addParameter(new Parameter(dtoType, "dto"));
         save.addBodyLine("if (dto == null) {");
-        save.addBodyLine("    return 0;");
+        save.addBodyLine("    return null;");
+        save.addBodyLine("}");
+        save.addBodyLine("");
+        save.addBodyLine("if (dto.getId() == null) {");
+        save.addBodyLine("    dto.setId(UidGeneratorUtil.generateUid());");
         save.addBodyLine("}");
         save.addBodyLine("");
         save.addBodyLine(entityClassName + " entity = dto.toEntity();");
-        save.addBodyLine("return " + mapperFieldName + ".insert(entity);");
+        save.addBodyLine("int result = " + mapperFieldName + ".insertSelective(entity);");
+        save.addBodyLine("return result > 0 ? entity.getId() : null;");
         serviceImpl.addMethod(save);
 
         // saveBatch method
@@ -330,6 +337,17 @@ public class ServiceGeneratorPlugin extends PluginAdapter {
         saveBatch.addBodyLine("");
         saveBatch.addBodyLine("List<" + entityClassName + "> entityList = dtoList.stream()");
         saveBatch.addBodyLine("        .filter(dto -> dto != null)");
+        saveBatch.addBodyLine("        .peek(dto -> {");
+        saveBatch.addBodyLine("            if (dto.getId() == null) {");
+        saveBatch.addBodyLine("                dto.setId(UidGeneratorUtil.generateUid());");
+        saveBatch.addBodyLine("            }");
+        saveBatch.addBodyLine("            if (dto.getCreatedAt() == null) {");
+        saveBatch.addBodyLine("                dto.setCreatedAt(LocalDateTime.now());");
+        saveBatch.addBodyLine("            }");
+        saveBatch.addBodyLine("            if (dto.getUpdatedAt() == null) {");
+        saveBatch.addBodyLine("                dto.setUpdatedAt(LocalDateTime.now());");
+        saveBatch.addBodyLine("            }");
+        saveBatch.addBodyLine("        })");
         saveBatch.addBodyLine("        .map(" + dtoClassName + "::toEntity)");
         saveBatch.addBodyLine("        .collect(Collectors.toList());");
         saveBatch.addBodyLine("");
@@ -351,7 +369,7 @@ public class ServiceGeneratorPlugin extends PluginAdapter {
         update.addBodyLine("}");
         update.addBodyLine("");
         update.addBodyLine(entityClassName + " entity = dto.toEntity();");
-        update.addBodyLine("return " + mapperFieldName + ".updateByPrimaryKey(entity);");
+        update.addBodyLine("return " + mapperFieldName + ".updateByPrimaryKeySelective(entity);");
         serviceImpl.addMethod(update);
 
         // deleteById method

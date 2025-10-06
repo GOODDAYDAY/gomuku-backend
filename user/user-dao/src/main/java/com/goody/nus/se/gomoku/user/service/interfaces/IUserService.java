@@ -12,9 +12,9 @@ public interface IUserService {
      * Save a single entity
      *
      * @param dto the DTO object to save
-     * @return number of affected rows, 1 for success, 0 for failure
+     * @return primary key id of saved entity, null if failed
      */
-    int save(UserDTO dto);
+    Long save(UserDTO dto);
 
     /**
      * Batch save entities
@@ -35,7 +35,7 @@ public interface IUserService {
     /**
      * Delete entity by primary key
      *
-     * @param id primary key
+     * @param id User ID
      * @return number of affected rows, 1 for success, 0 for failure
      */
     int deleteById(Long id);
@@ -43,7 +43,7 @@ public interface IUserService {
     /**
      * Find entity by primary key
      *
-     * @param id primary key
+     * @param id User ID
      * @return DTO object, null if not found
      */
     UserDTO findById(Long id);
@@ -54,4 +54,36 @@ public interface IUserService {
      * @return list of DTO objects
      */
     List<UserDTO> findAll();
+
+    /**
+     * Find user by email
+     *
+     * @param email email address
+     * @return UserDTO object, null if not found
+     */
+    UserDTO findByEmail(String email);
+
+    /**
+     * Find user by nickname
+     *
+     * @param nickname user nickname
+     * @return UserDTO object, null if not found
+     */
+    UserDTO findByNickname(String nickname);
+
+    /**
+     * Check if email already exists
+     *
+     * @param email email address
+     * @return true if exists, false otherwise
+     */
+    boolean existsByEmail(String email);
+
+    /**
+     * Check if nickname already exists
+     *
+     * @param nickname user nickname
+     * @return true if exists, false otherwise
+     */
+    boolean existsByNickname(String nickname);
 }

@@ -33,9 +33,9 @@
 
     <!-- ssh -L 3306:localhost:3306 root@206.189.147.173 -N -->
     <jdbcConnection driverClass="com.mysql.cj.jdbc.Driver"
-                    connectionURL="jdbc:mysql://127.0.0.1:3306/user?allowPublicKeyRetrieval=true"
-                    userId="haotian"
-                    password="qwe123qwe123">
+                    connectionURL="jdbc:mysql://db-mysql-sgp1-10609-do-user-25639256-0.f.db.ondigitalocean.com:25060/user?allowPublicKeyRetrieval=true"
+                    userId="doadmin"
+                    password="AVNS_pD7RPxC_0oNKGVW5g9J">
       <property name="useSSL" value="false" />
       <property name="serverTimezone" value="Asia/Hong_Kong" />
       <!--MySQL 不支持 schema 或者 catalog 所以需要添加这个，作用就是只生成指定数据库的 -->
