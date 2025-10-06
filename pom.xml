@@ -17,6 +17,7 @@
     <module>web-base</module>
     <module>redis-client</module>
     <module>mongo-client</module>
+    <module>kafka</module>
   </modules>
 
   <properties>
@@ -25,6 +26,7 @@
     <maven.compiler.target>17</maven.compiler.target>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <spring.boot.versiont>3.5.5</spring.boot.versiont>
+    <spring-cloud.version>2025.0.0</spring-cloud.version>
     <dynamic-mybatis-plus.version>1.5.2</dynamic-mybatis-plus.version>
     <lombok.version>1.18.38</lombok.version>
     <mybatis-spring-boot-starter.version>3.0.5</mybatis-spring-boot-starter.version>
@@ -43,6 +45,14 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-dependencies</artifactId>
         <version>${spring.boot.versiont}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+
+      <dependency>
+        <groupId>org.springframework.cloud</groupId>
+        <artifactId>spring-cloud-dependencies</artifactId>
+        <version>${spring-cloud.version}</version>
         <type>pom</type>
         <scope>import</scope>
       </dependency>
