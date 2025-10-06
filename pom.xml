@@ -16,6 +16,7 @@
     <module>gateway</module>
     <module>web-base</module>
     <module>redis-client</module>
+    <module>mongo-client</module>
   </modules>
 
   <properties>
