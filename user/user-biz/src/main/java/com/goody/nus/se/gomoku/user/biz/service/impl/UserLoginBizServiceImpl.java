@@ -5,10 +5,12 @@ import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckerReentrantThreadLo
 import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckers;
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
+import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
 import com.goody.nus.se.gomoku.user.security.service.IPasswordHashService;
 import com.goody.nus.se.gomoku.user.security.service.IRsaSecurityService;
 import com.goody.nus.se.gomoku.user.service.interfaces.IUserService;
@@ -37,6 +39,7 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
     private final IRsaSecurityService rsaSecurityService;
     private final IPasswordHashService passwordHashService;
     private final IUserService userService;
+    private final IJwtTokenService jwtTokenService;
 
     @Override
     public String publicKey() {
@@ -148,8 +151,8 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
             throw new BizException(USER_INVALID_PASSWORD);
         }
 
-        // 4. Generate authentication token (placeholder - JWT implementation needed)
-        String token = "TODO_JWT_TOKEN"; // TODO: Implement JWT token generation
+        // 4. Generate JWT token
+        String token = jwtTokenService.generateToken(user.getId(), user.getEmail(), user.getNickname());
 
         log.info("User login completed successfully: userId={}, email={}", user.getId(), user.getEmail());
 
@@ -160,6 +163,45 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
                 .nickname(user.getNickname())
                 .avatarUrl(user.getAvatarUrl())
                 .token(token)
+                .build();
+    }
+
+    @Override
+    public UserVerifyResponse verify(String token) {
+        if (token == null || token.isEmpty()) {
+            log.warn("Token is null or empty");
+            return UserVerifyResponse.builder().valid(false).build();
+        }
+
+        // Remove "Bearer " prefix if present
+        if (token.startsWith("Bearer ")) {
+            token = token.substring(7);
+        }
+
+        // Verify token and extract user ID
+        Long userId = jwtTokenService.verifyToken(token);
+        if (userId == null) {
+            log.warn("Token verification failed");
+            return UserVerifyResponse.builder()
+                    .valid(false)
+                    .build();
+        }
+
+        // Query user info from database
+        UserDTO user = userService.findById(userId);
+        if (user == null) {
+            log.warn("User not found for userId={}", userId);
+            return UserVerifyResponse.builder()
+                    .valid(false)
+                    .build();
+        }
+
+        log.info("Token verified successfully: userId={}", userId);
+        return UserVerifyResponse.builder()
+                .userId(user.getId())
+                .email(user.getEmail())
+                .nickname(user.getNickname())
+                .valid(true)
                 .build();
     }
 }

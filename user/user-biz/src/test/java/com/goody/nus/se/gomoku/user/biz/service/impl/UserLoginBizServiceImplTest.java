@@ -4,9 +4,11 @@ import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckerReentrantThreadLocal;
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
+import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
 import com.goody.nus.se.gomoku.user.security.service.IPasswordHashService;
 import com.goody.nus.se.gomoku.user.security.service.IRsaSecurityService;
 import com.goody.nus.se.gomoku.user.service.interfaces.IUserService;
@@ -24,9 +26,12 @@ import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_SAVE_USER;
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_INVALID_PASSWORD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -49,6 +54,9 @@ class UserLoginBizServiceImplTest {
 
     @Mock
     private IUserService userService;
+
+    @Mock
+    private IJwtTokenService jwtTokenService;
 
     @InjectMocks
     private UserLoginBizServiceImpl userLoginBizService;
@@ -193,10 +201,13 @@ class UserLoginBizServiceImplTest {
         ValueCheckerReentrantThreadLocal.put(testUser);
 
         String plainPassword = "Password123!";
+        String jwtToken = "jwt.token.here";
 
         when(passwordHashService.decryptPassword(anyString())).thenReturn(plainPassword);
         when(passwordHashService.verifyPassword(plainPassword, testUser.getPasswordHash(), testUser.getPasswordSalt()))
                 .thenReturn(true);
+        when(jwtTokenService.generateToken(testUser.getId(), testUser.getEmail(), testUser.getNickname()))
+                .thenReturn(jwtToken);
 
         UserLoginResponse response = userLoginBizService.login(loginRequest);
 
@@ -204,10 +215,11 @@ class UserLoginBizServiceImplTest {
         assertEquals(testUser.getId(), response.getUserId());
         assertEquals(testUser.getEmail(), response.getEmail());
         assertEquals(testUser.getNickname(), response.getNickname());
-        assertNotNull(response.getToken());
+        assertEquals(jwtToken, response.getToken());
 
         verify(passwordHashService).decryptPassword(loginRequest.getEncryptedPassword());
         verify(passwordHashService).verifyPassword(plainPassword, testUser.getPasswordHash(), testUser.getPasswordSalt());
+        verify(jwtTokenService).generateToken(testUser.getId(), testUser.getEmail(), testUser.getNickname());
     }
 
     @Test
@@ -281,5 +293,150 @@ class UserLoginBizServiceImplTest {
         assertEquals(minimalUser.getId(), response.getUserId());
         assertEquals("", response.getCountry());
         assertEquals((byte) 0, response.getGender());
+    }
+
+    // ==================== Verify Token Tests ====================
+
+    @Test
+    void verify_withValidToken_shouldReturnValidResponse() {
+        // Given
+        String token = "valid.jwt.token";
+        Long userId = 12345L;
+
+        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
+        when(userService.findById(userId)).thenReturn(testUser);
+
+        // When
+        UserVerifyResponse response = userLoginBizService.verify(token);
+
+        // Then
+        assertNotNull(response);
+        assertTrue(response.getValid());
+        assertEquals(testUser.getId(), response.getUserId());
+        assertEquals(testUser.getEmail(), response.getEmail());
+        assertEquals(testUser.getNickname(), response.getNickname());
+
+        verify(jwtTokenService).verifyToken(token);
+        verify(userService).findById(userId);
+    }
+
+    @Test
+    void verify_withBearerPrefix_shouldStripPrefixAndVerify() {
+        // Given
+        String bearerToken = "Bearer valid.jwt.token";
+        String token = "valid.jwt.token";
+        Long userId = 12345L;
+
+        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
+        when(userService.findById(userId)).thenReturn(testUser);
+
+        // When
+        UserVerifyResponse response = userLoginBizService.verify(bearerToken);
+
+        // Then
+        assertNotNull(response);
+        assertTrue(response.getValid());
+        assertEquals(testUser.getId(), response.getUserId());
+
+        verify(jwtTokenService).verifyToken(token);
+        verify(userService).findById(userId);
+    }
+
+    @Test
+    void verify_withNullToken_shouldReturnInvalidResponse() {
+        // When
+        UserVerifyResponse response = userLoginBizService.verify(null);
+
+        // Then
+        assertNotNull(response);
+        assertFalse(response.getValid());
+
+        verify(jwtTokenService, never()).verifyToken(anyString());
+        verify(userService, never()).findById(anyLong());
+    }
+
+    @Test
+    void verify_withEmptyToken_shouldReturnInvalidResponse() {
+        // When
+        UserVerifyResponse response = userLoginBizService.verify("");
+
+        // Then
+        assertNotNull(response);
+        assertFalse(response.getValid());
+
+        verify(jwtTokenService, never()).verifyToken(anyString());
+        verify(userService, never()).findById(anyLong());
+    }
+
+    @Test
+    void verify_withInvalidToken_shouldReturnInvalidResponse() {
+        // Given
+        String invalidToken = "invalid.jwt.token";
+
+        when(jwtTokenService.verifyToken(invalidToken)).thenReturn(null);
+
+        // When
+        UserVerifyResponse response = userLoginBizService.verify(invalidToken);
+
+        // Then
+        assertNotNull(response);
+        assertFalse(response.getValid());
+
+        verify(jwtTokenService).verifyToken(invalidToken);
+        verify(userService, never()).findById(anyLong());
+    }
+
+    @Test
+    void verify_withValidTokenButUserNotFound_shouldReturnInvalidResponse() {
+        // Given
+        String token = "valid.jwt.token";
+        Long userId = 99999L;
+
+        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
+        when(userService.findById(userId)).thenReturn(null);
+
+        // When
+        UserVerifyResponse response = userLoginBizService.verify(token);
+
+        // Then
+        assertNotNull(response);
+        assertFalse(response.getValid());
+
+        verify(jwtTokenService).verifyToken(token);
+        verify(userService).findById(userId);
+    }
+
+    @Test
+    void verify_withValidTokenAndUserExists_shouldReturnUserFromDatabase() {
+        // Given - user info in database is different from token
+        String token = "valid.jwt.token";
+        Long userId = 12345L;
+
+        UserDTO updatedUser = UserDTO.builder()
+                .id(userId)
+                .email("updated@example.com")
+                .nickname("updatedNickname")
+                .passwordHash("$2a$12$hashedPassword")
+                .passwordSalt("salt123456789")
+                .avatarUrl("https://example.com/new-avatar.jpg")
+                .status((byte) 1)
+                .createdAt(LocalDateTime.now())
+                .build();
+
+        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
+        when(userService.findById(userId)).thenReturn(updatedUser);
+
+        // When
+        UserVerifyResponse response = userLoginBizService.verify(token);
+
+        // Then - should return data from database, not from token
+        assertNotNull(response);
+        assertTrue(response.getValid());
+        assertEquals(updatedUser.getId(), response.getUserId());
+        assertEquals(updatedUser.getEmail(), response.getEmail());
+        assertEquals(updatedUser.getNickname(), response.getNickname());
+
+        verify(jwtTokenService).verifyToken(token);
+        verify(userService).findById(userId);
     }
 }
