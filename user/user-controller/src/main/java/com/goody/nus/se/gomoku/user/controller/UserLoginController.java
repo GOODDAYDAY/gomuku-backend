@@ -1,16 +1,22 @@
 package com.goody.nus.se.gomoku.user.controller;
 
-import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
-import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
-import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
+import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -71,6 +77,20 @@ public class UserLoginController {
     public CompletionStage<ApiResult<UserLoginResponse>> login(@Valid @RequestBody UserLoginRequest request) {
         return CompletableFuture.supplyAsync(() -> {
             final UserLoginResponse response = userLoginBizService.login(request);
+            return ApiResult.success(response);
+        }, bizThreadPool);
+    }
+
+    /**
+     * Verify JWT token
+     *
+     * @param authorization Authorization header with Bearer token
+     * @return user verify response
+     */
+    @GetMapping("/verify")
+    public CompletionStage<ApiResult<UserVerifyResponse>> verify(@RequestHeader("Authorization") String authorization) {
+        return CompletableFuture.supplyAsync(() -> {
+            final UserVerifyResponse response = userLoginBizService.verify(authorization);
             return ApiResult.success(response);
         }, bizThreadPool);
     }

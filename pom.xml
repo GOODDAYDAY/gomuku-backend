@@ -37,6 +37,7 @@
     <validation-api.version>2.0.1.Final</validation-api.version>
     <hibernate-validator.version>8.0.1.Final</hibernate-validator.version>
     <jakarta-el.version>4.0.2</jakarta-el.version>
+    <jjwt.version>0.12.6</jjwt.version>
   </properties>
 
   <dependencyManagement>
@@ -131,6 +132,25 @@
         <groupId>org.glassfish</groupId>
         <artifactId>jakarta.el</artifactId>
         <version>${jakarta-el.version}</version>
+      </dependency>
+
+      <!-- JWT -->
+      <dependency>
+        <groupId>io.jsonwebtoken</groupId>
+        <artifactId>jjwt-api</artifactId>
+        <version>${jjwt.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>io.jsonwebtoken</groupId>
+        <artifactId>jjwt-impl</artifactId>
+        <version>${jjwt.version}</version>
+        <scope>runtime</scope>
+      </dependency>
+      <dependency>
+        <groupId>io.jsonwebtoken</groupId>
+        <artifactId>jjwt-jackson</artifactId>
+        <version>${jjwt.version}</version>
+        <scope>runtime</scope>
       </dependency>
 
       <!-- Internal modules -->

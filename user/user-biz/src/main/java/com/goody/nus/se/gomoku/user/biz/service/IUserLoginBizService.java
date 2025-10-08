@@ -2,6 +2,7 @@ package com.goody.nus.se.gomoku.user.biz.service;
 
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
 
@@ -35,4 +36,12 @@ public interface IUserLoginBizService {
      * @return user login response
      */
     UserLoginResponse login(UserLoginRequest request);
+
+    /**
+     * Verify JWT token
+     *
+     * @param token JWT token from Authorization header
+     * @return user verify response with user info
+     */
+    UserVerifyResponse verify(String token);
 }
