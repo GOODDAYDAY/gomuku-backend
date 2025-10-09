@@ -39,6 +39,7 @@
   </dependencies>
 
   <build>
+    <finalName>${project.artifactId}</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -59,7 +60,17 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>repackage</goal>
+            </goals>
+          </execution>
+        </executions>
         <configuration>
+          <mainClass>com.goody.nus.se.gomoku.ranking.ControllerApplication</mainClass>
+          <layout>JAR</layout>
+          <addResources>true</addResources>
           <excludes>
             <exclude>
               <groupId>org.projectlombok</groupId>

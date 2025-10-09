@@ -50,6 +50,12 @@
       <groupId>com.goody.nus.se.gomoku</groupId>
       <artifactId>web-base</artifactId>
       <version>${revision}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-web</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
   </dependencies>
 
@@ -61,6 +67,17 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <version>${spring.boot.versiont}</version>
+        <configuration>
+          <mainClass>com.goody.nus.se.gomoku.gateway.GatewayApplication</mainClass>
+          <layout>JAR</layout>
+          <addResources>true</addResources>
+          <excludes>
+            <exclude>
+              <groupId>org.projectlombok</groupId>
+              <artifactId>lombok</artifactId>
+            </exclude>
+          </excludes>
+        </configuration>
         <executions>
           <execution>
             <goals>

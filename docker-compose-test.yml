@@ -1,8 +1,7 @@
-version: '3.8'
-
 services:
   # Gomoku Controller Service
   gomoku-service:
+    image: 152.42.207.145:5000/gomoku-project/gomoku-controller:test
     build:
       context: .
       dockerfile: gomoku/gomoku-controller/Dockerfile
@@ -11,12 +10,14 @@ services:
     container_name: gomoku-controller
     ports:
       - "8080:8080"
-    networks:
-      - gomoku-network
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
+      SERVER_PORT: 8080
     restart: unless-stopped
 
   # User Controller Service
   user-service:
+    image: 152.42.207.145:5000/gomoku-project/user-controller:test
     build:
       context: .
       dockerfile: user/user-controller/Dockerfile
@@ -26,13 +27,13 @@ services:
     ports:
       - "8081:8081"
     environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
       SERVER_PORT: 8081
-    networks:
-      - gomoku-network
     restart: unless-stopped
 
   # Ranking Controller Service
   ranking-service:
+    image: 152.42.207.145:5000/gomoku-project/ranking-controller:test
     build:
       context: .
       dockerfile: ranking/ranking-controller/Dockerfile
@@ -42,11 +43,22 @@ services:
     ports:
       - "8082:8082"
     environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
       SERVER_PORT: 8082
-    networks:
-      - gomoku-network
     restart: unless-stopped
 
-networks:
-  gomoku-network:
-    driver: bridge
+  # Gateway Service
+  gateway:
+    image: 152.42.207.145:5000/gomoku-project/gateway:test
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+      args:
+        JAR_FILE: gateway/target/gateway.jar
+    container_name: gateway
+    ports:
+      - "8083:8083"
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
+      SERVER_PORT: 8083
+    restart: unless-stopped
