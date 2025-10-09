@@ -6,7 +6,7 @@ services:
       context: .
       dockerfile: gomoku/gomoku-controller/Dockerfile
       args:
-        JAR_FILE: gomoku-controller/target/gomoku-controller.jar
+        JAR_FILE: gomoku/gomoku-controller/target/gomoku-controller.jar
     container_name: gomoku-controller
     ports:
       - "8080:8080"
@@ -22,7 +22,7 @@ services:
       context: .
       dockerfile: user/user-controller/Dockerfile
       args:
-        JAR_FILE: user-controller/target/user-controller.jar
+        JAR_FILE: user/user-controller/target/user-controller.jar
     container_name: user-controller
     ports:
       - "8081:8081"
@@ -38,7 +38,7 @@ services:
       context: .
       dockerfile: ranking/ranking-controller/Dockerfile
       args:
-        JAR_FILE: ranking-controller/target/ranking-controller.jar
+        JAR_FILE: ranking/ranking-controller/target/ranking-controller.jar
     container_name: ranking-controller
     ports:
       - "8082:8082"
@@ -54,7 +54,7 @@ services:
       context: .
       dockerfile: gateway/Dockerfile
       args:
-        JAR_FILE: target/gateway.jar
+        JAR_FILE: gateway/target/gateway.jar
     container_name: gateway
     ports:
       - "8083:8083"
