@@ -30,6 +30,11 @@ build:
     # Execute full build lifecycle
     - mvn clean package
     # docker-compose -f docker-compose-test.yml -f docker-compose.test.yml up -d
+  after_script:
+    - du -ch gateway/target/gateway.jar
+    - du -ch user/user-controller/target/user-controller.jar
+    - du -ch ranking/ranking-controller/target/ranking-controller.jar
+    - du -ch gomoku/gomoku-controller/target/gomoku-controller.jar
   only:
     # Trigger only on develop branch changes
     - develop
