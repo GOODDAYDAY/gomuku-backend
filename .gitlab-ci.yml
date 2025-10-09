@@ -37,10 +37,10 @@ build:
   artifacts:
     paths:
       # 生成的 .jar 存入 artifacts，供后续阶段下载
-      - gateway/target/*.jar
-      - user/user-controller/target/*.jar
-      - ranking/ranking-controller/target/*.jar
-      - gomoku/gomoku-controller/target/*.jar
+      - gateway/target/gateway.jar
+      - user/user-controller/target/user-controller.jar
+      - ranking/ranking-controller/target/ranking-controller.jar
+      - gomoku/gomoku-controller/target/gomoku-controller.jar
     # artifacts 有效期（避免占用空间）
     expire_in: 1 hour
 
