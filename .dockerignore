@@ -1,7 +1,3 @@
-# Maven build artifacts
-target/
-**/target/
-
 # IDE files
 .idea/
 .vscode/

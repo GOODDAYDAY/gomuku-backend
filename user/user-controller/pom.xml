@@ -68,6 +68,9 @@
           </execution>
         </executions>
         <configuration>
+          <mainClass>com.goody.nus.se.gomoku.user.ControllerApplication</mainClass>
+          <layout>JAR</layout>
+          <addResources>true</addResources>
           <excludes>
             <exclude>
               <groupId>org.projectlombok</groupId>

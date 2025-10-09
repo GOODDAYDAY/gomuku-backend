@@ -36,6 +36,10 @@
       <version>${revision}</version>
     </dependency>
   </dependencies>
+
+  <build>
+    <finalName>${project.artifactId}</finalName>
+    <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>
@@ -63,6 +67,9 @@
           </execution>
         </executions>
         <configuration>
+          <mainClass>com.goody.nus.se.gomoku.gomoku.ControllerApplication</mainClass>
+          <layout>JAR</layout>
+          <addResources>true</addResources>
           <excludes>
             <exclude>
               <groupId>org.projectlombok</groupId>
