@@ -1,16 +1,9 @@
 version: '3.8'
 
-# 定义全局变量（也可移至 .env 文件或 CI 变量）
-x-common-vars: &common-vars
-  REGISTRY_URL: 152.42.207.145:5000  # 镜像仓库地址
-  PROJECT_NAME: gomoku-project   # GitLab 项目名（如 namespace/project）
-
 services:
   # Gomoku Controller Service
   gomoku-service:
-    # 继承全局变量
-    <<: *common-vars
-    image: ${REGISTRY_URL}/${PROJECT_NAME}/gomoku-controller:${TAG}
+    image: 152.42.207.145:5000/gomoku-project/gomoku-controller:prod
     build:
       context: .
       dockerfile: gomoku/gomoku-controller/Dockerfile
@@ -19,15 +12,16 @@ services:
     container_name: gomoku-controller
     ports:
       - "8080:8080"
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=prod"
+      SERVER_PORT: 8080
     networks:
       - gomoku-network
     restart: unless-stopped
 
   # User Controller Service
   user-service:
-    # 继承全局变量
-    <<: *common-vars
-    image: ${REGISTRY_URL}/${PROJECT_NAME}/user-controller:${TAG}
+    image: 152.42.207.145:5000/gomoku-project/user-controller:prod
     build:
       context: .
       dockerfile: user/user-controller/Dockerfile
@@ -37,6 +31,7 @@ services:
     ports:
       - "8081:8081"
     environment:
+      JAVA_OPT: "-Dspring.profiles.active=prod"
       SERVER_PORT: 8081
     networks:
       - gomoku-network
@@ -44,9 +39,7 @@ services:
 
   # Ranking Controller Service
   ranking-service:
-    # 继承全局变量
-    <<: *common-vars
-    image: ${REGISTRY_URL}/${PROJECT_NAME}/ranking-controller:${TAG}
+    image: 152.42.207.145:5000/gomoku-project/ranking-controller:prod
     build:
       context: .
       dockerfile: ranking/ranking-controller/Dockerfile
@@ -56,6 +49,7 @@ services:
     ports:
       - "8082:8082"
     environment:
+      JAVA_OPT: "-Dspring.profiles.active=prod"
       SERVER_PORT: 8082
     networks:
       - gomoku-network
@@ -63,9 +57,7 @@ services:
 
   # Gateway Service
   gateway:
-    # 继承全局变量
-    <<: *common-vars
-    image: ${REGISTRY_URL}/${PROJECT_NAME}/gateway:${TAG}
+    image: 152.42.207.145:5000/gomoku-project/gateway:prod
     build:
       context: .
       dockerfile: gateway/Dockerfile
@@ -75,11 +67,8 @@ services:
     ports:
       - "8083:8083"
     environment:
+      JAVA_OPT: "-Dspring.profiles.active=prod"
       SERVER_PORT: 8083
     networks:
       - gomoku-network
     restart: unless-stopped
-
-networks:
-  gomoku-network:
-    driver: bridge

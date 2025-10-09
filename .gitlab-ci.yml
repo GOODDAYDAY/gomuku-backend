@@ -29,7 +29,7 @@ build:
     - echo "=== Starting Build ==="
     # Execute full build lifecycle
     - mvn clean package
-    # docker-compose -f docker-compose.yml -f docker-compose.test.yml up -d
+    # docker-compose -f docker-compose-test.yml -f docker-compose.test.yml up -d
   only:
     # Trigger only on develop branch changes
     - develop
@@ -55,10 +55,27 @@ docker-build:
     - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
     - echo "=== Checking Docker Environment ==="
     # Verify Docker installation
-    - docker compose build -f docker-compose.yml -f docker-compose.test.yml --no-cache --push  # --no-cache 可选，禁用缓存加速
+    - docker compose -f docker-compose-test.yml build --no-cache --push
     - echo "=== Pushing Images to Registry ==="
   only:
-    - develop
     # Trigger only on develop branch changes
+    - develop
+    - feature/other/docker-swarm-cicd
+
+# ------------------------------
+# 3. Docker Test Stage
+# ------------------------------
+deploy-test:
+  stage: deploy-test
+  # Shell Runner uses host environment directly (no need for Docker image)
+  script:
+    - echo "CI_REGISTRY=$CI_REGISTRY"
+    - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
+    - echo "=== Deploying to Test Environment ==="
+    # Deploy using docker-compose for testing
+    - docker stack deploy -c docker-swarm-deploy.yml gomoku-stack
+  only:
+    # Trigger only on develop branch changes
+    - develop
     - feature/other/docker-swarm-cicd
 
