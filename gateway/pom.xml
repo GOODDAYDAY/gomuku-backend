@@ -50,6 +50,12 @@
       <groupId>com.goody.nus.se.gomoku</groupId>
       <artifactId>web-base</artifactId>
       <version>${revision}</version>
+      <exclusions>
+        <exclusion>
+          <groupId>org.springframework.boot</groupId>
+          <artifactId>spring-boot-starter-web</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
   </dependencies>
 

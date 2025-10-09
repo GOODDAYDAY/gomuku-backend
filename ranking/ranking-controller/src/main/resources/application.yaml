@@ -1,1 +1,17 @@
-spring.application.name: ranking
+server:
+  port: 8082
+
+spring:
+  application.name: ranking
+  datasource:
+    url: jdbc:mysql://db-mysql-sgp1-10609-do-user-25639256-0.f.db.ondigitalocean.com:25060/test_user?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8
+    username: doadmin
+    password: AVNS_pD7RPxC_0oNKGVW5g9J
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 2
+# mybatis name rule
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
