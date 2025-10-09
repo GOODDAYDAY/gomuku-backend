@@ -1,14 +1,16 @@
 stages:
   # Maven compilation and packaging
   - build
+  - docker-build-test
+  - deploy-test
+  - docker-build-prod
+  - deploy-prod
 
 variables:
-  # Set JDK 17 environment variable (adjust path based on host OS)
-  JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
-  # Maven local repository path
-  MAVEN_OPTS: "-Dmaven.repo.local=.m2/repository"
-  IMAGE_TAG: $CI_COMMIT_SHORT_SHA                    # Tag using commit short SHA
-  REGISTRY_URL: $CI_REGISTRY                         # GitLab Registry URL (auto-injected)
+  REGISTRY_URL: 152.42.207.145:5000
+  PROJECT_NAME: gomoku-project
+  TAG_TEST: test
+  TAG_PROD: prod
 
 # ------------------------------
 # 1. Maven Build Stage
@@ -31,4 +33,32 @@ build:
   only:
     # Trigger only on develop branch changes
     - develop
+    - feature/other/docker-swarm-cicd
+  artifacts:
+    paths:
+      # 生成的 .jar 存入 artifacts，供后续阶段下载
+      - gateway/target/*.jar
+      - user/user-controller/target/*.jar
+      - ranking/ranking-controller/target/*.jar
+      - gomoku/gomoku-controller/target/*.jar
+    # artifacts 有效期（避免占用空间）
+    expire_in: 1 hour
+
+# ------------------------------
+# 2. Docker Build Stage
+# ------------------------------
+docker-build:
+  stage: docker-build-test
+  # Shell Runner uses host environment directly (no need for Docker image)
+  script:
+    - echo "CI_REGISTRY=$CI_REGISTRY"
+    - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
+    - echo "=== Checking Docker Environment ==="
+    # Verify Docker installation
+    - docker compose build -f docker-compose.yml -f docker-compose.test.yml --no-cache --push  # --no-cache 可选，禁用缓存加速
+    - echo "=== Pushing Images to Registry ==="
+  only:
+    - develop
+    # Trigger only on develop branch changes
+    - feature/other/docker-swarm-cicd
 
