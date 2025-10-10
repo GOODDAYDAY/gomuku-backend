@@ -1,0 +1,108 @@
+package com.goody.nus.se.gomoku.gomoku.room.Service;
+
+import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
+import org.junit.jupiter.api.*;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.data.redis.core.StringRedisTemplate;
+
+import java.util.HashSet;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+@SpringBootTest(classes = com.goody.nus.se.gomoku.gomoku.ControllerApplication.class)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
+public class RoomCodeServiceTest {
+
+    @Autowired
+    private RoomCodeService roomCodeService;
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @BeforeEach
+    void clearRedis() {
+        // Warring! Clear Redis before each test
+        redisTemplate.getConnectionFactory().getConnection().flushAll();
+    }
+
+    /**
+     * Test the createRoom method to ensure it generates a valid 6-digit code
+     * and stores it in Redis with the correct key format.
+     */
+    @Test
+    void testCreateRoomGeneratesValidCode() {
+        String code = roomCodeService.createRoom();
+        assertThat(code).hasSize(6);
+        assertThat(code).matches("\\d{6}");
+        assertThat(redisTemplate.hasKey("room:" + code)).isTrue();
+    }
+
+    /**
+     * Test the createRoom method to ensure it generates unique room codes
+     * across multiple invocations.
+     */
+    @Test
+    void testCreateRoomGeneratesUniqueCodes() {
+        Set<String> generatedCodes = new HashSet<>();
+        for (int i = 0; i < 20; i++) {
+            String code = roomCodeService.createRoom();
+            assertThat(generatedCodes).doesNotContain(code);
+            generatedCodes.add(code);
+        }
+    }
+
+    /**
+     * Test the joinRoom method when the room does not exist.
+     */
+    @Test
+    void testJoinRoom_NotFound() {
+        JoinRoomRequest request = new JoinRoomRequest("123456", "userA");
+        JoinRoomResponse response = roomCodeService.joinRoom(request);
+        assertThat(response.getStatus()).isEqualTo("notFound");
+        assertThat(response.getPlayers()).isNull();
+    }
+
+    /**
+     * Test the joinRoom method when the room exists but has no players.
+     */
+    @Test
+    void testJoinRoom_Waiting() {
+        String roomCode = roomCodeService.createRoom();
+        JoinRoomRequest request = new JoinRoomRequest(roomCode, "userA");
+        JoinRoomResponse response = roomCodeService.joinRoom(request);
+        assertThat(response.getStatus()).isEqualTo("waiting");
+        assertThat(response.getPlayers()).isNull();
+    }
+
+    /**
+     * Test the joinRoom method when the room has one player and a second player joins.
+     */
+    @Test
+    void testJoinRoom_Matched() {
+        String roomCode = roomCodeService.createRoom();
+        roomCodeService.joinRoom(new JoinRoomRequest(roomCode, "userA"));
+
+        JoinRoomRequest request = new JoinRoomRequest(roomCode, "userB");
+        JoinRoomResponse response = roomCodeService.joinRoom(request);
+        assertThat(response.getStatus()).isEqualTo("matched");
+        assertThat(response.getPlayers()).containsExactlyInAnyOrder("userA", "userB");
+    }
+
+    /**
+     * Test the joinRoom method when the room is full (two players already present).
+     */
+    @Test
+    void testJoinRoom_Full() {
+        String roomCode = roomCodeService.createRoom();
+        roomCodeService.joinRoom(new JoinRoomRequest(roomCode, "userA"));
+        roomCodeService.joinRoom(new JoinRoomRequest(roomCode, "userB"));
+
+        JoinRoomRequest request = new JoinRoomRequest(roomCode, "userC");
+        JoinRoomResponse response = roomCodeService.joinRoom(request);
+        assertThat(response.getStatus()).isEqualTo("full");
+        assertThat(response.getPlayers()).containsExactlyInAnyOrder("userA", "userB");
+    }
+
+}
