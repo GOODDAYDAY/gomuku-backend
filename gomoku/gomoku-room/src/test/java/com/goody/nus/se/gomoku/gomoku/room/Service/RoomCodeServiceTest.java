@@ -23,7 +23,7 @@ public class RoomCodeServiceTest {
 
     @BeforeEach
     void clearRedis() {
-        // 注意：会清空 Redis 数据库
+        // Warring! Clear Redis before each test
         redisTemplate.getConnectionFactory().getConnection().flushAll();
     }
 

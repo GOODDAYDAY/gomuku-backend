@@ -1,12 +1,13 @@
 package com.goody.nus.se.gomoku.gomoku.room.Impl;
 
+import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
+import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.goody.nus.se.gomoku.gomoku.model.dao.room.RoomCodeDao;
-import com.goody.nus.se.gomoku.gomoku.biz.bizException;
 
 import java.util.List;
 import java.util.Random;
@@ -22,7 +23,7 @@ public class RoomCodeServiceImpl implements RoomCodeService {
      * @author LiYuanXing
      */
     @Override
-    public String createRoom(){
+    public String createRoom() {
         int maxTry = 10, ttlMinutes = 3, bound = 1000000;
         String roomCode = String.format("%06d",new Random().nextInt(bound));
         for(int trying = 0; trying < maxTry; trying++){
@@ -31,12 +32,11 @@ public class RoomCodeServiceImpl implements RoomCodeService {
                 return roomCode;
             }
         }
-        throw new bizException("500", "Cannot create room code", null);
+        throw new BizException(ErrorCodeEnum.RETRY, "create room code");
     }
 
     /**
      * join room service
-     * TODO
      * @author LiYuanXing
      */
     @Override
