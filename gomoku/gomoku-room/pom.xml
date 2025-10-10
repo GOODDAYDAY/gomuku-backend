@@ -17,6 +17,24 @@
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
   </properties>
 
+  <dependencies>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>gomoku-dao</artifactId>
+        <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>gomoku-biz</artifactId>
+        <version>${revision}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>gomoku-controller</artifactId>
+      <version>${revision}</version>
+    </dependency>
+  </dependencies>
+
   <build>
     <finalName>${project.artifactId}</finalName>
     <plugins>
