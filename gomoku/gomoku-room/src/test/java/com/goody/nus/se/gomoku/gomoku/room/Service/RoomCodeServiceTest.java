@@ -2,7 +2,9 @@ package com.goody.nus.se.gomoku.gomoku.room.Service;
 
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -11,7 +13,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-@SpringBootTest(classes = com.goody.nus.se.gomoku.gomoku.ControllerApplication.class)
+
+@SpringBootTest(classes = TestApplication.class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class RoomCodeServiceTest {
 
