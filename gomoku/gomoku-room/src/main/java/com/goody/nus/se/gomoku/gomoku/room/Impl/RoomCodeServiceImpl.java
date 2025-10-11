@@ -12,6 +12,7 @@ import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class RoomCodeServiceImpl implements RoomCodeService {
@@ -49,12 +50,14 @@ public class RoomCodeServiceImpl implements RoomCodeService {
 
         if(players == null || players.isEmpty()) {
             roomCodeDao.addPlayerToRoom(request.getRoomCode(),request.getPlayerId());
+            roomCodeDao.updateRoomTTL(request.getRoomCode(), 3);
             return new JoinRoomResponse("waiting", null);
         }
 
         if (players.size() == 1) {
             roomCodeDao.addPlayerToRoom(request.getRoomCode(),request.getPlayerId());
             List<String> updatedPlayers = roomCodeDao.getPlayersByRoom(request.getRoomCode());
+            roomCodeDao.updateRoomTTL(request.getRoomCode(), 20);
             return new JoinRoomResponse("matched", updatedPlayers);
         }
 
