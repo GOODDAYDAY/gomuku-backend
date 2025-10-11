@@ -3,30 +3,30 @@ package com.goody.nus.se.gomoku.gomoku.room.Service;
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.CreateRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
+import com.goody.nus.se.gomoku.gomoku.room.RoomTestBase;
+import com.goody.nus.se.gomoku.redis.service.RedisService;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.data.redis.core.StringRedisTemplate;
+
 
 import java.util.HashSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-@SpringBootTest(classes = com.goody.nus.se.gomoku.gomoku.ControllerApplication.class)
-@TestInstance(TestInstance.Lifecycle.PER_CLASS)
-public class RoomCodeServiceTest {
+public class RoomCodeServiceTest extends RoomTestBase {
 
     @Autowired
     private RoomCodeService roomCodeService;
 
     @Autowired
-    private StringRedisTemplate redisTemplate;
+    private RedisService redisService;
 
     @BeforeEach
     void clearRedis() {
         // Warring! Clear Redis before each test
-        redisTemplate.getConnectionFactory().getConnection().flushAll();
-    }
+        for (String key : redisService.keys("room:*")) {
+            redisService.delete(key);
+        }    }
 
     /**
      * Test the createRoom method to ensure it generates a valid 6-digit code
@@ -39,7 +39,7 @@ public class RoomCodeServiceTest {
         String code = roomCodeService.createRoom(request);
         assertThat(code).hasSize(6);
         assertThat(code).matches("\\d{6}");
-        assertThat(redisTemplate.hasKey("room:" + code)).isTrue();
+        assertThat(redisService.exists("room:" + code)).isTrue();
     }
 
     /**
