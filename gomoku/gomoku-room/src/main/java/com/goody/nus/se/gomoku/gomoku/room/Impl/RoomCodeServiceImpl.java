@@ -8,7 +8,7 @@ import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.goody.nus.se.gomoku.gomoku.model.dao.room.RoomCodeDao;
+import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 
 import java.util.List;
 import java.util.Random;
