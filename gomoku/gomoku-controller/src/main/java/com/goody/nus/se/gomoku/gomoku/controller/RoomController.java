@@ -2,6 +2,7 @@ package com.goody.nus.se.gomoku.gomoku.controller;
 
 import com.goody.nus.se.gomoku.gomoku.api.reponse.CreateRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.request.CreateRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
@@ -22,19 +23,18 @@ public class RoomController {
      * @author LiYuanXing
      */
     @PostMapping("/create-room")
-    public ApiResult<CreateRoomResponse> createRoom(){
-        String roomCode = roomCodeService.createRoom();
+    public ApiResult<CreateRoomResponse> createRoom(@RequestBody CreateRoomRequest request) {
+        String roomCode = roomCodeService.createRoom(request);
         CreateRoomResponse response = new CreateRoomResponse(roomCode);
         return ApiResult.success(response);
     }
 
     /**
      * Join the room with room code
-     * TODO
      * @author LiYuanXing
      */
     @PostMapping("/join-room")
-    public ApiResult<JoinRoomResponse> joinRoom(@RequestBody JoinRoomRequest request){
+    public ApiResult<JoinRoomResponse> joinRoom(@RequestBody JoinRoomRequest request) {
         JoinRoomResponse response = roomCodeService.joinRoom(request);
         return ApiResult.success(response);
     }
