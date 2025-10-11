@@ -33,4 +33,9 @@ public class RoomCodeDaoImpl implements RoomCodeDao {
     public void addPlayerToRoom(String roomCode, String playerId) {
         redisService.lPush(ROOM_KEY_PREFIX + roomCode, playerId);
     }
+    
+    @Override
+    public void updateRoomTTL(String roomCode, int ttlMinutes) {
+        redisService.expire(ROOM_KEY_PREFIX + roomCode, ttlMinutes, TimeUnit.MINUTES);
+    }
 }
