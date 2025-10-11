@@ -63,9 +63,30 @@
       <property name="enableSubPackages" value="true" />
     </javaClientGenerator>
 
-    <table schema="gomoku" tableName="example">
+    <table schema="ranking" tableName="score">
       <property name="useActualColumnNames" value="false"/>
     </table>
+
+    <table schema="ranking" tableName="score_rule">
+      <property name="useActualColumnNames" value="false"/>
+    </table>
+
+    <table schema="ranking" tableName="level">
+      <property name="useActualColumnNames" value="false"/>
+    </table>
+
+    <table schema="ranking" tableName="level_rule">
+      <property name="useActualColumnNames" value="false"/>
+    </table>
+
+    <table schema="ranking" tableName="leaderboard_rule">
+      <property name="useActualColumnNames" value="false"/>
+    </table>
+
+    <table schema="ranking" tableName="ranking">
+      <property name="useActualColumnNames" value="false"/>
+    </table>
+
 
   </context>
 </generatorConfiguration>
