@@ -3,17 +3,20 @@ package com.goody.nus.se.gomoku.gomoku.room.Service;
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.CreateRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
-import com.goody.nus.se.gomoku.gomoku.room.RoomTestBase;
+import com.goody.nus.se.gomoku.gomoku.room.RoomTestApplication;
 import com.goody.nus.se.gomoku.redis.service.RedisService;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-
+import org.springframework.boot.test.context.SpringBootTest;
 
 import java.util.HashSet;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
-public class RoomCodeServiceTest extends RoomTestBase {
+
+@SpringBootTest(classes = RoomTestApplication.class)
+public class RoomCodeServiceTest {
 
     @Autowired
     private RoomCodeService roomCodeService;
