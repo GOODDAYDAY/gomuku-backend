@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku.gomoku.model.dao.room;
+package com.goody.nus.se.gomoku.gomoku.room;
 
 import java.util.List;
 
