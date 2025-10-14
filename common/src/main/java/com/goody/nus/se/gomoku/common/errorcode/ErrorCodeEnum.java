@@ -38,6 +38,11 @@ public enum ErrorCodeEnum {
     USER_INVALID_PASSWORD(10006),
     USER_FAILED_TO_SAVE_USER(10007),
     USER_FAILED_TO_RETRIEVE_USER(10008),
+
+    // Game related errors (20000-21000)
+    GAME_NOT_FOUND(20000),
+    PLAYER_NOT_IN_GAME(20001),
+    INVALID_GAME_ACTION(20002),
     ;
 
     private final int errorCode;
