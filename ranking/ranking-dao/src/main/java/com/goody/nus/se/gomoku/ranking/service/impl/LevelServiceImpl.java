@@ -6,11 +6,12 @@ import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerLevelMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.LevelDTO;
 import com.goody.nus.se.gomoku.ranking.model.entity.Level;
 import com.goody.nus.se.gomoku.ranking.service.interfaces.ILevelService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 /**
  * Service implementation for Level
@@ -27,13 +28,13 @@ public class LevelServiceImpl implements ILevelService {
     @Override
     public Long save(LevelDTO dto) {
         if (dto == null) {
-                return null;
+            return null;
         }
-        
+
         if (dto.getId() == null) {
-                dto.setId(UidGeneratorUtil.generateUid());
+            dto.setId(UidGeneratorUtil.generateUid());
         }
-        
+
         Level entity = dto.toEntity();
         int result = levelMapper.insertSelective(entity);
         return result > 0 ? entity.getId() : null;
@@ -42,38 +43,38 @@ public class LevelServiceImpl implements ILevelService {
     @Override
     public int saveBatch(List<LevelDTO> dtoList) {
         if (dtoList == null || dtoList.isEmpty()) {
-                return 0;
+            return 0;
         }
-        
+
         List<Level> entityList = dtoList.stream()
                 .filter(dto -> dto != null)
                 .peek(dto -> {
-                        if (dto.getId() == null) {
-                                dto.setId(UidGeneratorUtil.generateUid());
-                            }
-                            if (dto.getCreatedAt() == null) {
-                                    dto.setCreatedAt(LocalDateTime.now());
-                                }
-                                if (dto.getUpdatedAt() == null) {
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
-                                })
-                                .map(LevelDTO::toEntity)
-                                .collect(Collectors.toList());
-                        
-                        if (entityList.isEmpty()) {
-                                return 0;
-                        }
-                        
-                        return levelMapper.insertMultiple(entityList);
+                    if (dto.getId() == null) {
+                        dto.setId(UidGeneratorUtil.generateUid());
+                    }
+                    if (dto.getCreatedTime() == null) {
+                        dto.setCreatedTime(LocalDateTime.now());
+                    }
+                    if (dto.getUpdatedTime() == null) {
+                        dto.setUpdatedTime(LocalDateTime.now());
+                    }
+                })
+                .map(LevelDTO::toEntity)
+                .collect(Collectors.toList());
+
+        if (entityList.isEmpty()) {
+            return 0;
+        }
+
+        return levelMapper.insertMultiple(entityList);
     }
 
     @Override
     public int update(LevelDTO dto) {
         if (dto == null) {
-                return 0;
+            return 0;
         }
-        
+
         Level entity = dto.toEntity();
         return levelMapper.updateByPrimaryKeySelective(entity);
     }
@@ -81,18 +82,18 @@ public class LevelServiceImpl implements ILevelService {
     @Override
     public int deleteById(Long id) {
         if (id == null) {
-                return 0;
+            return 0;
         }
-        
+
         return levelMapper.deleteByPrimaryKey(id);
     }
 
     @Override
     public LevelDTO findById(Long id) {
         if (id == null) {
-                return null;
+            return null;
         }
-        
+
         Level entity = levelMapper.selectByPrimaryKey(id).orElse(null);
         return entity != null ? LevelDTO.fromEntity(entity) : null;
     }

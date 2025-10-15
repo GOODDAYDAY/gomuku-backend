@@ -45,11 +45,12 @@ public class JwtTokenServiceImpl implements IJwtTokenService {
     }
 
     @Override
-    public String generateToken(Long userId, String email, String nickname) {
+    public String generateToken(Long userId, String email, String nickname, String refreshToken) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
         claims.put("email", email);
         claims.put("nickname", nickname);
+        claims.put("refreshToken", refreshToken);
 
         Date now = new Date();
         Date expirationDate = new Date(now.getTime() + expiration);
@@ -82,6 +83,19 @@ public class JwtTokenServiceImpl implements IJwtTokenService {
             return userId;
         } catch (Exception e) {
             log.error("Token verification failed", e);
+            return null;
+        }
+    }
+
+    @Override
+    public String extractRefreshToken(String token) {
+        try {
+            Claims claims = parseClaims(token);
+            String refreshToken = claims.get("refreshToken", String.class);
+            log.debug("Extracted refresh token from JWT");
+            return refreshToken;
+        } catch (Exception e) {
+            log.error("Failed to extract refresh token from JWT", e);
             return null;
         }
     }

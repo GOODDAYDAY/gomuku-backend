@@ -114,4 +114,19 @@ public class UserLoginController {
             return ApiResult.success(response);
         }, bizThreadPool);
     }
+
+    /**
+     * User logout
+     * Invalidate user token to force re-login
+     *
+     * @param userId user ID from X-USER-ID header
+     * @return success response
+     */
+    @PostMapping("/logout")
+    public CompletionStage<ApiResult<Void>> logout(@RequestHeader("X-USER-ID") Long userId) {
+        return CompletableFuture.supplyAsync(() -> {
+            userLoginBizService.logout(userId);
+            return ApiResult.success();
+        }, bizThreadPool);
+    }
 }
