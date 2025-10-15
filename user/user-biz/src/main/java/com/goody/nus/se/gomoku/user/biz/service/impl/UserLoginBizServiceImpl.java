@@ -5,9 +5,11 @@ import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckerReentrantThreadLo
 import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckers;
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserResetPasswordResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
 import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
@@ -202,6 +204,55 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
                 .email(user.getEmail())
                 .nickname(user.getNickname())
                 .valid(true)
+                .build();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserResetPasswordResponse resetPassword(Long userId, UserResetPasswordRequest request) {
+        log.info("Password reset started for userId={}", userId);
+
+        // 1. Query user from database
+        UserDTO user = userService.findById(userId);
+        if (user == null) {
+            log.error("User not found for userId={}", userId);
+            throw new BizException(USER_USER_NOT_FOUND);
+        }
+
+        // 2. Decrypt new password from RSA encryption
+        String plainNewPassword;
+        try {
+            plainNewPassword = passwordHashService.decryptPassword(request.getEncryptedNewPassword());
+        } catch (Exception e) {
+            log.warn("Failed to decrypt new password for userId={}", userId);
+            throw new BizException(USER_INVALID_PASSWORD);
+        }
+
+        // 3. Generate new salt
+        String newSalt = passwordHashService.generateSalt();
+
+        // 4. Hash new password with new salt
+        String newPasswordHash = passwordHashService.hashPassword(plainNewPassword, newSalt);
+
+        // 5. Update user password
+        UserDTO updateDTO = UserDTO.builder()
+                .id(userId)
+                .passwordHash(newPasswordHash)
+                .passwordSalt(newSalt)
+                .build();
+
+        int result = userService.update(updateDTO);
+        if (result == 0) {
+            log.error("Failed to update password for userId={}", userId);
+            throw new BizException(USER_FAILED_TO_SAVE_USER);
+        }
+
+        log.info("Password reset completed successfully for userId={}", userId);
+
+        // 6. Build response
+        return UserResetPasswordResponse.builder()
+                .email(user.getEmail())
+                .message("Password reset successfully")
                 .build();
     }
 }
