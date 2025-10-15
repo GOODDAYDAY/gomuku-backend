@@ -199,34 +199,25 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
             token = token.substring(7);
         }
 
-        // Verify token and extract user ID
-        Long userId = jwtTokenService.verifyToken(token);
+        // 1. Extract userId from JWT WITHOUT verifying signature
+        Long userId = jwtTokenService.extractUserId(token);
         if (userId == null) {
-            log.warn("Token verification failed");
+            log.warn("Failed to extract userId from JWT");
             return UserVerifyResponse.builder()
                     .valid(false)
                     .build();
         }
 
-        // Extract refresh token from JWT
-        String refreshToken = jwtTokenService.extractRefreshToken(token);
-        if (refreshToken == null) {
-            log.warn("Failed to extract refresh token from JWT");
-            return UserVerifyResponse.builder()
-                    .valid(false)
-                    .build();
-        }
-
-        // Verify refresh token exists in database and is not expired
-        UserTokenDTO userToken = userTokenService.findByRefreshToken(refreshToken);
+        // 2. Query database to get refresh token by userId
+        UserTokenDTO userToken = userTokenService.findByUserId(userId);
         if (userToken == null) {
-            log.warn("Refresh token not found in database: userId={}", userId);
+            log.warn("No refresh token found in database for userId={}", userId);
             return UserVerifyResponse.builder()
                     .valid(false)
                     .build();
         }
 
-        // Check if refresh token is expired
+        // 3. Check if refresh token is expired
         if (userToken.getExpiresAt().isBefore(java.time.LocalDateTime.now())) {
             log.warn("Refresh token expired for userId={}", userId);
             return UserVerifyResponse.builder()
@@ -234,15 +225,24 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
                     .build();
         }
 
-        // Verify user ID matches
-        if (!userToken.getUserId().equals(userId)) {
-            log.warn("User ID mismatch: JWT userId={}, token userId={}", userId, userToken.getUserId());
+        // 4. Verify JWT signature using refresh token from database
+        Long verifiedUserId = jwtTokenService.verifyToken(token, userToken.getRefreshToken());
+        if (verifiedUserId == null) {
+            log.warn("JWT signature verification failed for userId={}", userId);
             return UserVerifyResponse.builder()
                     .valid(false)
                     .build();
         }
 
-        // Query user info from database
+        // 5. Verify userId matches
+        if (!verifiedUserId.equals(userId)) {
+            log.warn("User ID mismatch: extracted={}, verified={}", userId, verifiedUserId);
+            return UserVerifyResponse.builder()
+                    .valid(false)
+                    .build();
+        }
+
+        // 6. Query user info from database
         UserDTO user = userService.findById(userId);
         if (user == null) {
             log.warn("User not found for userId={}", userId);

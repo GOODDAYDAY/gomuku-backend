@@ -4,7 +4,6 @@ import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -17,6 +16,7 @@ import java.util.Map;
 
 /**
  * JWT Token Service Implementation
+ * Uses refresh token as signing key instead of fixed secret
  *
  * @author Goody
  * @version 1.0, 2025/10/8
@@ -26,23 +26,8 @@ import java.util.Map;
 @Slf4j
 public class JwtTokenServiceImpl implements IJwtTokenService {
 
-    @Value("${jwt.secret:gomoku-default-secret-key-for-jwt-token-generation-minimum-256-bits}")
-    private String secretKey;
-
     @Value("${jwt.expiration:86400000}") // Default: 24 hours in milliseconds
     private Long expiration;
-
-    private SecretKey signingKey;
-
-    /**
-     * Initialize signing key after properties are injected
-     */
-    @PostConstruct
-    public void init() {
-        byte[] keyBytes = secretKey.getBytes(StandardCharsets.UTF_8);
-        this.signingKey = Keys.hmacShaKeyFor(keyBytes);
-        log.info("JWT signing key initialized successfully");
-    }
 
     @Override
     public String generateToken(Long userId, String email, String nickname, String refreshToken) {
@@ -50,10 +35,12 @@ public class JwtTokenServiceImpl implements IJwtTokenService {
         claims.put("userId", userId);
         claims.put("email", email);
         claims.put("nickname", nickname);
-        claims.put("refreshToken", refreshToken);
 
         Date now = new Date();
         Date expirationDate = new Date(now.getTime() + expiration);
+
+        // Use refresh token as signing key
+        SecretKey signingKey = createSigningKey(refreshToken);
 
         String token = Jwts.builder()
                 .claims(claims)
@@ -68,9 +55,16 @@ public class JwtTokenServiceImpl implements IJwtTokenService {
     }
 
     @Override
-    public Long verifyToken(String token) {
+    public Long verifyToken(String token, String refreshToken) {
         try {
-            Claims claims = parseClaims(token);
+            // Use refresh token as signing key to verify
+            SecretKey signingKey = createSigningKey(refreshToken);
+
+            Claims claims = Jwts.parser()
+                    .verifyWith(signingKey)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
 
             // Check expiration
             if (claims.getExpiration().before(new Date())) {
@@ -81,33 +75,73 @@ public class JwtTokenServiceImpl implements IJwtTokenService {
             Long userId = claims.get("userId", Long.class);
             log.debug("Token verified successfully for userId={}", userId);
             return userId;
+        } catch (io.jsonwebtoken.security.SignatureException e) {
+            // Signature verification failed - token was signed with different key
+            log.warn("Token signature verification failed: {}", e.getMessage());
+            return null;
         } catch (Exception e) {
-            log.error("Token verification failed", e);
+            // Handle other JWT parsing errors (malformed, expired, etc.)
+            log.warn("Token verification failed: {}", e.getMessage());
             return null;
         }
     }
 
     @Override
-    public String extractRefreshToken(String token) {
+    public Long extractUserId(String token) {
         try {
-            Claims claims = parseClaims(token);
-            String refreshToken = claims.get("refreshToken", String.class);
-            log.debug("Extracted refresh token from JWT");
-            return refreshToken;
+            // Parse without verification to extract userId
+            String[] parts = token.split("\\.");
+            if (parts.length != 3) {
+                log.warn("Invalid JWT format");
+                return null;
+            }
+
+            // Decode payload (base64)
+            String payload = new String(java.util.Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+
+            // Parse JSON to extract userId
+            // Using simple string parsing to avoid Jackson dependency
+            int userIdIndex = payload.indexOf("\"userId\":");
+            if (userIdIndex == -1) {
+                log.warn("userId not found in JWT payload");
+                return null;
+            }
+
+            int startIndex = userIdIndex + "\"userId\":".length();
+            int endIndex = payload.indexOf(",", startIndex);
+            if (endIndex == -1) {
+                endIndex = payload.indexOf("}", startIndex);
+            }
+
+            String userIdStr = payload.substring(startIndex, endIndex).trim();
+            Long userId = Long.parseLong(userIdStr);
+
+            log.debug("Extracted userId={} from JWT without verification", userId);
+            return userId;
+        } catch (IllegalArgumentException e) {
+            // Handle Base64 decoding errors or NumberFormatException
+            log.warn("Failed to extract userId from token: {}", e.getMessage());
+            return null;
         } catch (Exception e) {
-            log.error("Failed to extract refresh token from JWT", e);
+            // Handle any other unexpected errors
+            log.warn("Unexpected error extracting userId from token: {}", e.getMessage());
             return null;
         }
     }
 
     /**
-     * Parse token and extract claims
+     * Create signing key from refresh token
+     * Ensures the key is at least 256 bits for HMAC-SHA256
      */
-    private Claims parseClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(signingKey)
-                .build()
-                .parseSignedClaims(token)
-                .getPayload();
+    private SecretKey createSigningKey(String refreshToken) {
+        // UUID is 36 characters, we need at least 32 bytes (256 bits)
+        // Pad the refresh token to ensure sufficient length
+        String keyMaterial = refreshToken;
+        while (keyMaterial.getBytes(StandardCharsets.UTF_8).length < 32) {
+            keyMaterial = keyMaterial + refreshToken;
+        }
+
+        byte[] keyBytes = keyMaterial.getBytes(StandardCharsets.UTF_8);
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 }

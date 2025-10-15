@@ -19,6 +19,6 @@ mybatis:
     map-underscore-to-camel-case: true
 
 # JWT configuration
+# Note: JWT uses refresh_token from database as signing key, not a fixed secret
 jwt:
-  secret: gomoku-default-secret-key-for-jwt-token-generation-minimum-256-bits
   expiration: 86400000 # 24 hours in milliseconds
