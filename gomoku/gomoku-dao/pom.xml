@@ -54,16 +54,6 @@
       <artifactId>redis-client</artifactId>
       <version>${revision}</version>
     </dependency>
-    <dependency>
-      <groupId>com.goody.nus.se.gomoku</groupId>
-      <artifactId>mongo-client</artifactId>
-      <version>${revision}</version>
-    </dependency>
-    <dependency>
-      <groupId>com.goody.nus.se.gomoku</groupId>
-      <artifactId>gomoku-common</artifactId>
-      <version>${revision}</version>
-    </dependency>
   </dependencies>
 
   <build>

@@ -2,9 +2,7 @@
   "permissions": {
     "allow": [
       "Bash(cat:*)",
-      "Bash(docker-compose:*)",
-      "Bash(git mv:*)",
-      "Bash(ls:*)"
+      "Bash(docker-compose:*)"
     ],
     "deny": [],
     "ask": []

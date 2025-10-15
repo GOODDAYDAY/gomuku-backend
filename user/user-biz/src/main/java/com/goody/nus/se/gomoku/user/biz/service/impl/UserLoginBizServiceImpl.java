@@ -152,7 +152,6 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
         }
 
         // 4. Generate JWT token
-        // TODO(haotian): 2025/10/14
         String token = jwtTokenService.generateToken(user.getId(), user.getEmail(), user.getNickname());
 
         log.info("User login completed successfully: userId={}, email={}", user.getId(), user.getEmail());
