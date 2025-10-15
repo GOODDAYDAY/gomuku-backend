@@ -10,14 +10,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.mongodb.config.AbstractMongoClientConfiguration;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.repository.config.EnableMongoRepositories;
 
 /**
  * MongoDB Configuration
  * Connects to MongoDB Atlas cluster with TLS support
  */
 @Configuration
-@EnableMongoRepositories(basePackages = "com.goody.nus.se.gomoku.mongo.repository")
 @ConfigurationProperties(prefix = "spring.data.mongodb")
 @Data
 public class MongoClientConfig extends AbstractMongoClientConfiguration {
