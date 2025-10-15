@@ -37,8 +37,7 @@ build:
     - du -ch gomoku/gomoku-controller/target/gomoku-controller.jar
   only:
     # Trigger only on develop branch changes
-    - develop
-    - feature/other/docker-swarm-cicd
+    - test
 
 # ------------------------------
 # 3. Docker Test Stage
@@ -54,6 +53,5 @@ deploy-test:
     - docker stack deploy -c docker-swarm-deploy.yml gomoku-stack
   only:
     # Trigger only on develop branch changes
-    - develop
-    - feature/other/docker-swarm-cicd
+    - test
 
