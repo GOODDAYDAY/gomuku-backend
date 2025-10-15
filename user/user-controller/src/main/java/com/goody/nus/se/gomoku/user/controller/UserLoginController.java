@@ -2,9 +2,11 @@ package com.goody.nus.se.gomoku.user.controller;
 
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserResetPasswordResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import jakarta.validation.Valid;
@@ -91,6 +93,24 @@ public class UserLoginController {
     public CompletionStage<ApiResult<UserVerifyResponse>> verify(@RequestHeader("Authorization") String authorization) {
         return CompletableFuture.supplyAsync(() -> {
             final UserVerifyResponse response = userLoginBizService.verify(authorization);
+            return ApiResult.success(response);
+        }, bizThreadPool);
+    }
+
+    /**
+     * Reset user password
+     * Note: Token validation is already done on the frontend
+     *
+     * @param userId  user ID from X-USER-ID header
+     * @param request user reset password request
+     * @return user reset password response
+     */
+    @PostMapping("/reset-password")
+    public CompletionStage<ApiResult<UserResetPasswordResponse>> resetPassword(
+            @RequestHeader("X-USER-ID") Long userId,
+            @Valid @RequestBody UserResetPasswordRequest request) {
+        return CompletableFuture.supplyAsync(() -> {
+            final UserResetPasswordResponse response = userLoginBizService.resetPassword(userId, request);
             return ApiResult.success(response);
         }, bizThreadPool);
     }

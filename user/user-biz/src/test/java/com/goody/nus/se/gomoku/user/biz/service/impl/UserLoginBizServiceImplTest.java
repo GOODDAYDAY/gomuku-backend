@@ -4,9 +4,11 @@ import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckerReentrantThreadLocal;
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserResetPasswordResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
 import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
 import com.goody.nus.se.gomoku.user.security.service.IPasswordHashService;
@@ -25,6 +27,7 @@ import java.time.LocalDateTime;
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_RETRIEVE_USER;
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_SAVE_USER;
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_INVALID_PASSWORD;
+import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_USER_NOT_FOUND;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -438,5 +441,149 @@ class UserLoginBizServiceImplTest {
 
         verify(jwtTokenService).verifyToken(token);
         verify(userService).findById(userId);
+    }
+
+    // ==================== Reset Password Tests ====================
+
+    @Test
+    void resetPassword_withValidUserIdAndPassword_shouldSucceed() throws Exception {
+        // Given
+        Long userId = 1L;
+        UserResetPasswordRequest request = UserResetPasswordRequest.builder()
+                .encryptedNewPassword("encryptedNewPassword123")
+                .build();
+
+        String plainNewPassword = "NewPassword123!";
+        String newSalt = "newGeneratedSalt456";
+        String newPasswordHash = "$2a$12$newHashedPassword";
+
+        when(userService.findById(userId)).thenReturn(testUser);
+        when(passwordHashService.decryptPassword(request.getEncryptedNewPassword()))
+                .thenReturn(plainNewPassword);
+        when(passwordHashService.generateSalt()).thenReturn(newSalt);
+        when(passwordHashService.hashPassword(plainNewPassword, newSalt)).thenReturn(newPasswordHash);
+        when(userService.update(any(UserDTO.class))).thenReturn(1);
+
+        // When
+        UserResetPasswordResponse response = userLoginBizService.resetPassword(userId, request);
+
+        // Then
+        assertNotNull(response);
+        assertEquals(testUser.getEmail(), response.getEmail());
+        assertEquals("Password reset successfully", response.getMessage());
+
+        verify(userService).findById(userId);
+        verify(passwordHashService).decryptPassword(request.getEncryptedNewPassword());
+        verify(passwordHashService).generateSalt();
+        verify(passwordHashService).hashPassword(plainNewPassword, newSalt);
+        verify(userService).update(any(UserDTO.class));
+    }
+
+    @Test
+    void resetPassword_withNonExistentUser_shouldThrowBizException() throws Exception {
+        // Given
+        Long userId = 999L;
+        UserResetPasswordRequest request = UserResetPasswordRequest.builder()
+                .encryptedNewPassword("encryptedNewPassword123")
+                .build();
+
+        when(userService.findById(userId)).thenReturn(null);
+
+        // When & Then
+        BizException exception = assertThrows(BizException.class,
+                () -> userLoginBizService.resetPassword(userId, request));
+
+        assertEquals(USER_USER_NOT_FOUND, exception.getErrorCode());
+        verify(userService).findById(userId);
+        verify(passwordHashService, never()).decryptPassword(anyString());
+        verify(userService, never()).update(any(UserDTO.class));
+    }
+
+    @Test
+    void resetPassword_withInvalidPasswordDecryption_shouldThrowBizException() throws Exception {
+        // Given
+        Long userId = 1L;
+        UserResetPasswordRequest request = UserResetPasswordRequest.builder()
+                .encryptedNewPassword("invalidEncryptedPassword")
+                .build();
+
+        when(userService.findById(userId)).thenReturn(testUser);
+        when(passwordHashService.decryptPassword(request.getEncryptedNewPassword()))
+                .thenThrow(new Exception("Decryption failed"));
+
+        // When & Then
+        BizException exception = assertThrows(BizException.class,
+                () -> userLoginBizService.resetPassword(userId, request));
+
+        assertEquals(USER_INVALID_PASSWORD, exception.getErrorCode());
+        verify(userService).findById(userId);
+        verify(passwordHashService).decryptPassword(request.getEncryptedNewPassword());
+        verify(userService, never()).update(any(UserDTO.class));
+    }
+
+    @Test
+    void resetPassword_withUpdateFailure_shouldThrowBizException() throws Exception {
+        // Given
+        Long userId = 1L;
+        UserResetPasswordRequest request = UserResetPasswordRequest.builder()
+                .encryptedNewPassword("encryptedNewPassword123")
+                .build();
+
+        String plainNewPassword = "NewPassword123!";
+        String newSalt = "newGeneratedSalt456";
+        String newPasswordHash = "$2a$12$newHashedPassword";
+
+        when(userService.findById(userId)).thenReturn(testUser);
+        when(passwordHashService.decryptPassword(request.getEncryptedNewPassword()))
+                .thenReturn(plainNewPassword);
+        when(passwordHashService.generateSalt()).thenReturn(newSalt);
+        when(passwordHashService.hashPassword(plainNewPassword, newSalt)).thenReturn(newPasswordHash);
+        when(userService.update(any(UserDTO.class))).thenReturn(0);
+
+        // When & Then
+        BizException exception = assertThrows(BizException.class,
+                () -> userLoginBizService.resetPassword(userId, request));
+
+        assertEquals(USER_FAILED_TO_SAVE_USER, exception.getErrorCode());
+        verify(userService).findById(userId);
+        verify(passwordHashService).decryptPassword(request.getEncryptedNewPassword());
+        verify(passwordHashService).generateSalt();
+        verify(passwordHashService).hashPassword(plainNewPassword, newSalt);
+        verify(userService).update(any(UserDTO.class));
+    }
+
+    @Test
+    void resetPassword_shouldGenerateNewSaltAndHash() throws Exception {
+        // Given
+        Long userId = 1L;
+        UserResetPasswordRequest request = UserResetPasswordRequest.builder()
+                .encryptedNewPassword("encryptedNewPassword123")
+                .build();
+
+        String plainNewPassword = "NewPassword123!";
+        String newSalt = "completelynewsalt789";
+        String newPasswordHash = "$2a$12$totallyNewHash";
+
+        when(userService.findById(userId)).thenReturn(testUser);
+        when(passwordHashService.decryptPassword(request.getEncryptedNewPassword()))
+                .thenReturn(plainNewPassword);
+        when(passwordHashService.generateSalt()).thenReturn(newSalt);
+        when(passwordHashService.hashPassword(plainNewPassword, newSalt)).thenReturn(newPasswordHash);
+        when(userService.update(any(UserDTO.class))).thenReturn(1);
+
+        // When
+        UserResetPasswordResponse response = userLoginBizService.resetPassword(userId, request);
+
+        // Then
+        assertNotNull(response);
+
+        // Verify that new salt was generated (not reusing old one)
+        verify(passwordHashService).generateSalt();
+
+        // Verify that password was hashed with the NEW salt
+        verify(passwordHashService).hashPassword(plainNewPassword, newSalt);
+
+        // Verify update was called with new values
+        verify(userService).update(any(UserDTO.class));
     }
 }
