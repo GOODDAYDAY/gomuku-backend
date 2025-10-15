@@ -171,6 +171,42 @@ public class RedisService {
     }
 
     /**
+     * Remove elements from list (like Redis LREM)
+     * @param key the Redis key
+     * @param count number of occurrences to remove (0 = all)
+     * @param value value to remove
+     * @return number of removed elements
+     */
+    public <T> int lRem(String key, int count, T value) {
+        RList<T> list = redissonClient.getList(key);
+        List<T> all = list.readAll();
+        int removed = 0;
+        list.clear();
+
+        if (count == 0) {
+            // remove all occurrences
+            for (T item : all) {
+                if (!item.equals(value)) {
+                    list.add(item);
+                } else {
+                    removed++;
+                }
+            }
+        } else {
+            // remove first N occurrences
+            for (T item : all) {
+                if (item.equals(value) && removed < count) {
+                    removed++;
+                } else {
+                    list.add(item);
+                }
+            }
+        }
+
+        return removed;
+    }
+
+    /**
      * Get list size
      */
     public int lSize(String key) {
