@@ -6,11 +6,12 @@ import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerLeaderboardRul
 import com.goody.nus.se.gomoku.ranking.model.dto.LeaderboardRuleDTO;
 import com.goody.nus.se.gomoku.ranking.model.entity.LeaderboardRule;
 import com.goody.nus.se.gomoku.ranking.service.interfaces.ILeaderboardRuleService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 /**
  * Service implementation for LeaderboardRule
@@ -27,13 +28,13 @@ public class LeaderboardRuleServiceImpl implements ILeaderboardRuleService {
     @Override
     public Long save(LeaderboardRuleDTO dto) {
         if (dto == null) {
-                return null;
+            return null;
         }
-        
+
         if (dto.getId() == null) {
-                dto.setId(UidGeneratorUtil.generateUid());
+            dto.setId(UidGeneratorUtil.generateUid());
         }
-        
+
         LeaderboardRule entity = dto.toEntity();
         int result = leaderboardRuleMapper.insertSelective(entity);
         return result > 0 ? entity.getId() : null;
@@ -42,38 +43,38 @@ public class LeaderboardRuleServiceImpl implements ILeaderboardRuleService {
     @Override
     public int saveBatch(List<LeaderboardRuleDTO> dtoList) {
         if (dtoList == null || dtoList.isEmpty()) {
-                return 0;
+            return 0;
         }
-        
+
         List<LeaderboardRule> entityList = dtoList.stream()
                 .filter(dto -> dto != null)
                 .peek(dto -> {
-                        if (dto.getId() == null) {
-                                dto.setId(UidGeneratorUtil.generateUid());
-                            }
-                            if (dto.getCreatedAt() == null) {
-                                    dto.setCreatedAt(LocalDateTime.now());
-                                }
-                                if (dto.getUpdatedAt() == null) {
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
-                                })
-                                .map(LeaderboardRuleDTO::toEntity)
-                                .collect(Collectors.toList());
-                        
-                        if (entityList.isEmpty()) {
-                                return 0;
-                        }
-                        
-                        return leaderboardRuleMapper.insertMultiple(entityList);
+                    if (dto.getId() == null) {
+                        dto.setId(UidGeneratorUtil.generateUid());
+                    }
+                    if (dto.getCreatedTime() == null) {
+                        dto.setCreatedTime(LocalDateTime.now());
+                    }
+                    if (dto.getUpdatedTime() == null) {
+                        dto.setUpdatedTime(LocalDateTime.now());
+                    }
+                })
+                .map(LeaderboardRuleDTO::toEntity)
+                .collect(Collectors.toList());
+
+        if (entityList.isEmpty()) {
+            return 0;
+        }
+
+        return leaderboardRuleMapper.insertMultiple(entityList);
     }
 
     @Override
     public int update(LeaderboardRuleDTO dto) {
         if (dto == null) {
-                return 0;
+            return 0;
         }
-        
+
         LeaderboardRule entity = dto.toEntity();
         return leaderboardRuleMapper.updateByPrimaryKeySelective(entity);
     }
@@ -81,18 +82,18 @@ public class LeaderboardRuleServiceImpl implements ILeaderboardRuleService {
     @Override
     public int deleteById(Long id) {
         if (id == null) {
-                return 0;
+            return 0;
         }
-        
+
         return leaderboardRuleMapper.deleteByPrimaryKey(id);
     }
 
     @Override
     public LeaderboardRuleDTO findById(Long id) {
         if (id == null) {
-                return null;
+            return null;
         }
-        
+
         LeaderboardRule entity = leaderboardRuleMapper.selectByPrimaryKey(id).orElse(null);
         return entity != null ? LeaderboardRuleDTO.fromEntity(entity) : null;
     }

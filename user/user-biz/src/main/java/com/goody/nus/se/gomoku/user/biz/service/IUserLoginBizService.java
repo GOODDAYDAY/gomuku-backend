@@ -56,4 +56,12 @@ public interface IUserLoginBizService {
      * @return user reset password response
      */
     UserResetPasswordResponse resetPassword(Long userId, UserResetPasswordRequest request);
+
+    /**
+     * User logout
+     * Invalidate user token to force re-login
+     *
+     * @param userId user ID
+     */
+    void logout(Long userId);
 }
