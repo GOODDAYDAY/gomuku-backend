@@ -49,12 +49,8 @@ services:
       SERVER_PORT: 8083
     networks:
       - gomoku-network
-      - hostnet
 
 networks:
   gomoku-network:
     driver: overlay
     attachable: true
-  hostnet:
-    external: true
-    name: host
