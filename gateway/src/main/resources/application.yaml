@@ -15,21 +15,21 @@ spring:
           routes:
             # ---------- User Service ----------
             - id: user-public-key
-              uri: http://user-service:8081
+              uri: http://127.0.0.1:8081
               predicates:
                 - Path=/api/user/public-key
               filters:
                 - StripPrefix=0
 
             - id: user-register
-              uri: http://user-service:8081
+              uri: http://127.0.0.1:8081
               predicates:
                 - Path=/api/user/register
               filters:
                 - StripPrefix=0
 
             - id: user-login
-              uri: http://user-service:8081
+              uri: http://127.0.0.1:8081
               predicates:
                 - Path=/api/user/login
               filters:
@@ -37,7 +37,7 @@ spring:
 
             # User protected routes
             - id: user-service
-              uri: http://user-service:8081
+              uri: http://127.0.0.1:8081
               predicates:
                 - Path=/api/user/**
               filters:
@@ -46,7 +46,7 @@ spring:
 
             # ---------- Gomoku Service ----------
             - id: gomoku-service
-              uri: http://gomoku-service:8080
+              uri: http://127.0.0.1:8080
               predicates:
                 - Path=/api/gomoku/**
               filters:
@@ -55,7 +55,7 @@ spring:
 
             # ---------- Ranking Service ----------
             - id: ranking-service
-              uri: http://ranking-service:8082
+              uri: http://127.0.0.1:8082
               predicates:
                 - Path=/api/ranking/**
               filters:
@@ -66,4 +66,4 @@ spring:
 
 # User service configuration for verify endpoint
 user-service:
-  verify-url: http://user-service:8081/api/user/verify
+  verify-url: http://127.0.0.1:8081/api/user/verify
