@@ -32,7 +32,7 @@ import java.util.concurrent.Executor;
  * @since 1.0.0
  */
 @RestController
-@RequestMapping("/api/user")
+@RequestMapping
 @RequiredArgsConstructor
 public class UserLoginController {
 
