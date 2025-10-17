@@ -50,7 +50,7 @@ deploy-test:
     - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
     - echo "=== Deploying to Test Environment ==="
     # Deploy using docker-compose for testing
-    - docker stack deploy -c docker-swarm-deploy.yml gomoku-stack
+    - docker stack deploy -c docker-swarm-deploy-test.yml gomoku-stack-test
   only:
     # Trigger only on develop branch changes
     - test

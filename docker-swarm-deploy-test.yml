@@ -5,11 +5,7 @@ services:
   gomoku-service:
     image: 152.42.207.145:5000/gomoku-project/gomoku-controller:test
     deploy:
-      replicas: 2
-      restart_policy:
-        condition: on-failure
-    ports:
-      - "8080:8080"
+      mode: global
     environment:
       JAVA_OPT: "-Dspring.profiles.active=test"
       SERVER_PORT: 8080
@@ -20,11 +16,7 @@ services:
   user-service:
     image: 152.42.207.145:5000/gomoku-project/user-controller:test
     deploy:
-      replicas: 2
-      restart_policy:
-        condition: on-failure
-    ports:
-      - "8081:8081"
+      mode: global
     environment:
       JAVA_OPT: "-Dspring.profiles.active=test"
       SERVER_PORT: 8081
@@ -35,11 +27,7 @@ services:
   ranking-service:
     image: 152.42.207.145:5000/gomoku-project/ranking-controller:test
     deploy:
-      replicas: 2
-      restart_policy:
-        condition: on-failure
-    ports:
-      - "8082:8082"
+      mode: global
     environment:
       JAVA_OPT: "-Dspring.profiles.active=test"
       SERVER_PORT: 8082
@@ -50,9 +38,7 @@ services:
   gateway:
     image: 152.42.207.145:5000/gomoku-project/gateway:test
     deploy:
-      replicas: 2
-      restart_policy:
-        condition: on-failure
+      mode: global
     ports:
       - "8083:8083"
     environment:
@@ -60,8 +46,12 @@ services:
       SERVER_PORT: 8083
     networks:
       - gomoku-network
+      - hostnet
 
 networks:
   gomoku-network:
     driver: overlay
     attachable: true
+  hostnet:
+    external: true
+    name: host
