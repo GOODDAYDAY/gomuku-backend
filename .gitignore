@@ -218,3 +218,5 @@ cython_debug/
 
 .DS_Store
 .flattened-pom.xml
+.claude/
+.claude/*

@@ -1,93 +1,211 @@
-# GoMuKu-Backend
+# GoMuKu Backend
 
+A multi-player Gomoku (Five-in-a-Row) game backend built with Spring Boot and Java 17.
 
+## Overview
 
-## Getting started
+GoMuKu Backend is a robust, scalable backend system for the classic Gomoku game. It provides real-time multiplayer functionality, user management, game room creation, and intelligent player matching. The system is built using modern Java technologies and follows a modular Maven multi-module architecture with clear separation of concerns.
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## Features
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+- 🎮 **Real-time Multiplayer Gaming** - Play Gomoku with other players in real-time
+- 👥 **User Management** - User registration, authentication, and profile management
+- 🏠 **Game Rooms** - Create and join game rooms with customizable settings
+- ⚡ **Intelligent Matching** - Automatic player matching based on skill level and preferences
+- 🎯 **Game Logic** - Complete Gomoku game engine with win detection
+- 📊 **Statistics Tracking** - Track wins, losses, and player statistics
+- 🔒 **Secure** - Built with security best practices
 
-## Add your files
+## Architecture
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+This project follows a multi-module Maven architecture with clear separation of concerns:
 
 ```
-cd existing_repo
-git remote add origin http://127.0.0.1:8101/gomuku/gomuku-backend.git
-git branch -M main
-git push -uf origin main
+gomoku-backend/
+├── common/          # Shared utilities, validation frameworks, and AOP aspects
+├── controller/      # REST API controllers and web layer (main Spring Boot app)
+├── biz/            # Business logic layer
+├── dao/            # Data access objects, entities, and MyBatis mappers
+├── gomoku/         # Game logic and mechanics
+├── user/           # User management functionality
+├── matching/       # Player matching system
+├── room/           # Game room management
+└── security/       # Security configurations and authentication
 ```
 
-## Integrate with your tools
+### Key Architectural Features
 
-- [ ] [Set up project integrations](http://127.0.0.1:8101/gomuku/gomuku-backend/-/settings/integrations)
+- **Custom Validation Frameworks**: The `common` module provides two AOP-based validation systems:
+  - **BasicCheck**: Lightweight parameter validation with annotations (`@CheckNull`, `@CheckString`, etc.)
+  - **ValueChecker**: Advanced validation with SpEL expressions and custom handlers
+- **MyBatis Dynamic SQL**: Modern ORM approach with code generation support
+- **Multi-Module Dependencies**: All modules depend on `common` for shared utilities
+- **Single Entry Point**: `controller` module contains the main Spring Boot application
 
-## Collaborate with your team
+## Technology Stack
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+- **Java 17** - Modern Java with enhanced features
+- **Spring Boot 3.5.5** - Web framework and dependency injection
+- **MyBatis 3.0.5** - ORM with dynamic SQL support
+- **MySQL 8.0.28** - Relational database
+- **Maven** - Build tool and dependency management
+- **Lombok** - Reduces boilerplate code
 
-## Test and Deploy
+## Quick Start
 
-Use the built-in continuous integration in GitLab.
+### Prerequisites
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+- Java 17 or higher
+- Maven 3.6+
+- MySQL 8.0+
 
-***
+### Installation
 
-# Editing this README
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd gomoku-backend
+   ```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+2. **Set up the database**
+   ```bash
+   # Create MySQL database
+   mysql -u root -p
+   CREATE DATABASE gomoku;
+   ```
 
-## Suggestions for a good README
+3. **Configure database connection**
+   - Update database credentials in `dao/src/main/resources/generatorConfig.xml`
+   - Configure application properties in `controller/src/main/resources/application.yaml`
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+4. **Build the project**
+   ```bash
+   mvn clean compile
+   ```
 
-## Name
-Choose a self-explaining name for your project.
+5. **Run the application**
+   ```bash
+   mvn spring-boot:run -pl controller
+   ```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+The application will start on `http://localhost:8080`
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+## Development
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+### Building the Project
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+```bash
+# Clean and compile all modules
+mvn clean compile
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+# Run tests
+mvn test
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+# Package the application
+mvn clean package
+```
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+### Database Operations
+
+```bash
+# Generate database entities and mappers
+mvn mybatis-generator:generate -pl dao
+
+# Note: This will overwrite existing generated files
+# Update database credentials in dao/src/main/resources/generatorConfig.xml before running
+```
+
+### Running Tests
+
+```bash
+# Run all tests
+mvn test
+
+# Run tests for specific module
+mvn test -pl common
+mvn test -pl dao
+
+# Run specific test class
+mvn test -Dtest=BasicCheckAspectTest -pl common
+
+# Run specific test method
+mvn test -Dtest=BasicCheckAspectTest#check_Object -pl common
+```
+
+## Project Structure
+
+### Module Dependencies
+
+All modules depend on the `common` module for shared utilities:
+
+- `controller` → `common` + business logic modules
+- `biz` → `common` + `dao`
+- `dao` → `common`
+- `gomoku` → `common`
+- `user` → `common`  
+- `matching` → `common`
+- `room` → `common`
+
+### Key Directories
+
+- `src/main/java/` - Java source code
+- `src/main/resources/` - Configuration files
+- `src/test/java/` - Test code
+- `target/` - Build output (generated)
+
+## API Documentation
+
+Once the application is running, API documentation will be available at:
+- Swagger UI: `http://localhost:8080/swagger-ui.html`
+- API Docs: `http://localhost:8080/v3/api-docs`
 
 ## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+### Code Style
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+- Follow Java naming conventions
+- Use Lombok annotations to reduce boilerplate
+- Write unit tests for new functionality
+- Follow the existing architecture patterns
+
+## Database Schema
+
+The application uses MySQL with the following key tables:
+- `account_record` - User account and transaction records
+- Additional tables are defined through MyBatis generator configuration
+
+## Configuration
+
+### Application Configuration
+- Main config: `controller/src/main/resources/application.yaml`
+- MyBatis config: `dao/src/main/resources/generatorConfig.xml`
+
+### Environment Variables
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `DB_HOST` | Database host | `localhost` |
+| `DB_PORT` | Database port | `3306` |
+| `DB_NAME` | Database name | `gomoku` |
+| `DB_USER` | Database username | - |
+| `DB_PASSWORD` | Database password | - |
 
 ## License
-For open source projects, say how it is licensed.
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## Support
+
+For support and questions:
+- Create an issue in the repository
+- Contact the development team
+
+---
+
+Built with ❤️ by the GoMuKu Team

@@ -1,0 +1,24 @@
+server:
+  servlet:
+    context-path: /api/user
+  port: 8081
+
+spring:
+  application.name: user
+  datasource:
+    url: jdbc:mysql://db-mysql-sgp1-10609-do-user-25639256-0.f.db.ondigitalocean.com:25060/test_user?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8
+    username: doadmin
+    password: AVNS_pD7RPxC_0oNKGVW5g9J
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 2
+# mybatis name rule
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+# JWT configuration
+# Note: JWT uses refresh_token from database as signing key, not a fixed secret
+jwt:
+  expiration: 86400000 # 24 hours in milliseconds
