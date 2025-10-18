@@ -74,7 +74,7 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
             throw new BizException(USER_INVALID_PASSWORD);
         }
 
-        //` 1.1 Verify email code
+        // 1.1 Verify email code
         if (emailService.verifyCode(request.getEmail(), request.getVerificationCode())) {
             log.info("Email verification succeeded for email={}", request.getEmail());
         } else {
@@ -279,7 +279,7 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
             throw new BizException(USER_USER_NOT_FOUND);
         }
 
-        //` 1.1 Verify email code
+        // 1.1 Verify email code
         if (emailService.verifyCode(user.getEmail(), request.getVerificationCode())) {
             log.info("Email verification succeeded for email={}", user.getEmail());
         } else {

@@ -48,17 +48,6 @@
       <artifactId>redis-client</artifactId>
       <version>${revision}</version>
     </dependency>
-    <dependency>
-      <groupId>mysql</groupId>
-      <artifactId>mysql-connector-java</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.mybatis</groupId>
-      <artifactId>mybatis-spring</artifactId>
-      <version>3.0.5</version>
-      <scope>test</scope>
-    </dependency>
   </dependencies>
 
   <build>
