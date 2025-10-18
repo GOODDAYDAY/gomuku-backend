@@ -6,8 +6,12 @@ import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.LeaveRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomTypeEnum;
+import com.goody.nus.se.gomoku.gomoku.model.dto.GameRoomDTO;
 import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
+import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +22,9 @@ import java.util.Random;
 public class RoomCodeServiceImpl implements RoomCodeService {
     @Autowired
     private RoomCodeDao roomCodeDao;
+
+    @Autowired
+    private IGameRoomService gameRoomService;
 
     private static final int ROOM_TTL_AFTER_ONE_LEFT = 3;
 
@@ -62,6 +69,17 @@ public class RoomCodeServiceImpl implements RoomCodeService {
             roomCodeDao.addPlayerToRoom(request.getRoomCode(), playerId);
             List<String> updatedPlayers = roomCodeDao.getPlayersByRoom(request.getRoomCode());
             roomCodeDao.updateRoomTTL(request.getRoomCode(), 20);
+
+            // Save room record to database when matched
+            if (updatedPlayers.size() == 2) {
+                saveRoomRecord(
+                        request.getRoomCode(),
+                        Long.parseLong(updatedPlayers.get(0)),
+                        Long.parseLong(updatedPlayers.get(1)),
+                        RoomTypeEnum.PRIVATE.getValue()
+                );
+            }
+
             return new JoinRoomResponse("matched", updatedPlayers);
         }
 
@@ -101,5 +119,22 @@ public class RoomCodeServiceImpl implements RoomCodeService {
         }
 
         return response;
+    }
+
+    /**
+     * Save room record to database when two players are matched
+     *
+     * @author LiYuanXing
+     */
+    @Override
+    public void saveRoomRecord(String roomCode, Long player1Id, Long player2Id, byte roomType) {
+        GameRoomDTO gameRoomDTO = GameRoomDTO.builder()
+                .roomCode(roomCode)
+                .player1Id(player1Id)
+                .player2Id(player2Id)
+                .type(roomType)
+                .status(RoomStatusEnum.MATCHED.getValue())
+                .build();
+        gameRoomService.save(gameRoomDTO);
     }
 }

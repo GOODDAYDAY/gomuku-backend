@@ -2,6 +2,7 @@ package com.goody.nus.se.gomoku.gomoku.game.chain.execute.surrender;
 
 import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.chain.execute.ExecuteChain;
 import com.goody.nus.se.gomoku.gomoku.model.GameAction;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
@@ -19,7 +20,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class SurrenderExecuteChain implements ExecuteChain {
+public class SurrenderExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         // Surrender always applies
@@ -35,6 +36,9 @@ public class SurrenderExecuteChain implements ExecuteChain {
 
         // End the game
         game.setStatus(GameStatus.FINISHED);
+
+        // Update room status to FINISHED
+        updateRoomStatus(game.getRoomId(), RoomStatusEnum.FINISHED);
 
         log.info("Player {} surrendered, player {} wins",
                 action.getColor(), action.getColor().getOpponent());

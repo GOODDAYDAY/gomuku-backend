@@ -2,6 +2,7 @@ package com.goody.nus.se.gomoku.gomoku.game.chain.execute.draw;
 
 import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.chain.execute.ExecuteChain;
 import com.goody.nus.se.gomoku.gomoku.model.GameAction;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
@@ -19,7 +20,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class DrawAgreeExecuteChain implements ExecuteChain {
+public class DrawAgreeExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         return true;
@@ -30,6 +31,9 @@ public class DrawAgreeExecuteChain implements ExecuteChain {
         // Both players agreed, end game with draw
         game.getCurrentState().setWinner(0); // 0 indicates draw
         game.setStatus(GameStatus.FINISHED);
+
+        // Update room status to FINISHED
+        updateRoomStatus(game.getRoomId(), RoomStatusEnum.FINISHED);
 
         log.info("Player {} agreed to draw (proposed by {}), game ended in a draw",
                 action.getColor(), game.getDrawProposerColor());

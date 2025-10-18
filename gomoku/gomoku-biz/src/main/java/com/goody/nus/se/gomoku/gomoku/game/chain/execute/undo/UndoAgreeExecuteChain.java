@@ -21,7 +21,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class UndoAgreeExecuteChain implements ExecuteChain {
+public class UndoAgreeExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         return true;
