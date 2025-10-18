@@ -5,6 +5,7 @@ import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
-public class CreateRoomRequest {
-    private String playerId;
+public class MatchRequest {
+//    private String playerId;
+    private String mode;    // causal or ranked
 }
