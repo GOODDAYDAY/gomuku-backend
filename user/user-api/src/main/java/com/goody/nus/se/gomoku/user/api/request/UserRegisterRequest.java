@@ -62,4 +62,10 @@ public class UserRegisterRequest {
      * Gender (0=unknown, 1=male, 2=female)
      */
     private Byte gender;
+
+    /**
+     * Verification code (6-digit code sent to email)
+     */
+    @Size(min = 6, max = 6, message = "Verification code length cannot exceed 16 characters")
+    private String verificationCode;
 }

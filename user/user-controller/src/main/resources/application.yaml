@@ -22,3 +22,7 @@ mybatis:
 # Note: JWT uses refresh_token from database as signing key, not a fixed secret
 jwt:
   expiration: 86400000 # 24 hours in milliseconds
+sendgrid:
+  enabled: true
+  api-key: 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
+  from-email: no-reply.goodyhao.me

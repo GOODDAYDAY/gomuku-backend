@@ -1,0 +1,4 @@
+sendgrid:
+  enabled: true
+  api-key: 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
+  from-email: no-reply.goodyhao.me

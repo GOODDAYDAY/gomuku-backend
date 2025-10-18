@@ -13,6 +13,7 @@ import com.goody.nus.se.gomoku.user.api.response.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
 import com.goody.nus.se.gomoku.user.model.dto.UserTokenDTO;
+import com.goody.nus.se.gomoku.user.security.service.IEmailService;
 import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
 import com.goody.nus.se.gomoku.user.security.service.IPasswordHashService;
 import com.goody.nus.se.gomoku.user.security.service.IRsaSecurityService;
@@ -25,11 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.UNKNOWN_ERROR;
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_RETRIEVE_USER;
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_SAVE_USER;
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_INVALID_PASSWORD;
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_USER_NOT_FOUND;
+import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.*;
 
 /**
  * {@link IUserLoginBizService} impl
@@ -47,6 +44,7 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
     private final IUserService userService;
     private final IJwtTokenService jwtTokenService;
     private final IUserTokenService userTokenService;
+    private final IEmailService emailService;
 
     @Override
     public String publicKey() {
@@ -75,6 +73,15 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
             log.warn("Failed to decrypt password during registration: email={}", request.getEmail());
             throw new BizException(USER_INVALID_PASSWORD);
         }
+
+        // 1.1 Verify email code
+        if (emailService.verifyCode(request.getEmail(), request.getVerificationCode())) {
+            log.info("Email verification succeeded for email={}", request.getEmail());
+        } else {
+            log.warn("Email verification failed for email={}", request.getEmail());
+            throw new BizException(USER_INVALID_VERIFICATION_CODE);
+        }
+
 
         // 2. Generate UUID salt
         String salt = passwordHashService.generateSalt();
@@ -270,6 +277,14 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
         if (user == null) {
             log.error("User not found for userId={}", userId);
             throw new BizException(USER_USER_NOT_FOUND);
+        }
+
+        // 1.1 Verify email code
+        if (emailService.verifyCode(user.getEmail(), request.getVerificationCode())) {
+            log.info("Email verification succeeded for email={}", user.getEmail());
+        } else {
+            log.warn("Email verification failed for email={}", user.getEmail());
+            throw new BizException(USER_INVALID_VERIFICATION_CODE);
         }
 
         // 2. Decrypt new password from RSA encryption
