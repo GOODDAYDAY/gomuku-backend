@@ -131,10 +131,9 @@ public class RoomCodeServiceTest {
      */
     @Test
     void testLeaveRoomAndDeleteWhenEmpty() {
-        CreateRoomRequest createRequest = new CreateRoomRequest();
-        createRequest.setPlayerId("userA");
-        String roomCode = roomCodeService.createRoom(createRequest);
-        roomCodeService.joinRoom(new JoinRoomRequest(roomCode, "userA"));
+        String roomCode = roomCodeService.createRoom();
+        String requestPlayerId = "userA";
+        roomCodeService.joinRoom(new JoinRoomRequest(roomCode), requestPlayerId);
         LeaveRoomRequest leaveRequest = new LeaveRoomRequest();
         leaveRequest.setRoomCode(roomCode);
         leaveRequest.setPlayerId("userA");

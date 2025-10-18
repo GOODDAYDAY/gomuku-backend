@@ -4,7 +4,6 @@ import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.reponse.LeaveRoomResponse;
-import com.goody.nus.se.gomoku.gomoku.api.request.CreateRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
