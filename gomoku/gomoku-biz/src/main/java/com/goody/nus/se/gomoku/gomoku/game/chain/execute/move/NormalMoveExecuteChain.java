@@ -20,7 +20,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class NormalMoveExecuteChain implements ExecuteChain {
+public class NormalMoveExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         // In WinOrLoseExecuteChain we already checked if this move results in a win

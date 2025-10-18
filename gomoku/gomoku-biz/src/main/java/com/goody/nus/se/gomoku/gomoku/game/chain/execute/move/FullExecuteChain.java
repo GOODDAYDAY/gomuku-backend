@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.game.chain.execute.move;
 
 import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.chain.execute.ExecuteChain;
 import com.goody.nus.se.gomoku.gomoku.model.GameAction;
 import com.goody.nus.se.gomoku.gomoku.model.GameStateSnapshot;
@@ -21,7 +22,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class FullExecuteChain implements ExecuteChain {
+public class FullExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         Position position = action.getPosition();
@@ -72,6 +73,9 @@ public class FullExecuteChain implements ExecuteChain {
 
         // Update snapshot time
         state.setSnapshotTime(System.currentTimeMillis());
+
+        // Update room status to FINISHED
+        updateRoomStatus(game.getRoomId(), RoomStatusEnum.FINISHED);
 
         log.info("Board is full at position ({}, {}), game ended in a draw",
                 position.getX(), position.getY());

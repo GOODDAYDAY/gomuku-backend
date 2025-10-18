@@ -19,7 +19,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class SingleReadyExecuteChain implements ExecuteChain {
+public class SingleReadyExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         // This chain handles when only one player will be ready after this action

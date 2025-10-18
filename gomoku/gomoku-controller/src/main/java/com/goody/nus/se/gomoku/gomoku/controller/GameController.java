@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -68,7 +69,7 @@ public class GameController {
      */
     @PostMapping("/{roomId}/action")
     public CompletionStage<ApiResult<GameStateResponse>> executeAction(@PathVariable Long roomId,
-                                                                       @RequestParam Long playerId,
+                                                                       @RequestHeader("X-User-Id") Long playerId,
                                                                        @Valid @RequestBody GomokuActionRequest request) {
         return CompletableFuture.supplyAsync(() -> {
             log.info("Execute action: roomId={}, playerId={}, actionType={}",
@@ -93,8 +94,7 @@ public class GameController {
      */
     @GetMapping("/{roomId}/state")
     public CompletionStage<ApiResult<GameStateResponse>> getState(@PathVariable Long roomId,
-                                                                  @RequestParam Long playerId) {
-
+                                                                  @RequestHeader("X-User-Id") Long playerId) {
         return CompletableFuture.supplyAsync(() -> {
             log.debug("Get game state: roomId={}, playerId={}", roomId, playerId);
             GameStateResponse response = gameService.getState(roomId, playerId);

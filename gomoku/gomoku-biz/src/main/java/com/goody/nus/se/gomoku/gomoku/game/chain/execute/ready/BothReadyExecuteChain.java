@@ -3,6 +3,7 @@ package com.goody.nus.se.gomoku.gomoku.game.chain.execute.ready;
 import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
 import com.goody.nus.se.gomoku.gomoku.enums.PlayerColor;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.chain.execute.ExecuteChain;
 import com.goody.nus.se.gomoku.gomoku.model.GameAction;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
@@ -20,7 +21,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class BothReadyExecuteChain implements ExecuteChain {
+public class BothReadyExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         // This chain handles when both players will be ready after this action
@@ -53,6 +54,9 @@ public class BothReadyExecuteChain implements ExecuteChain {
 
         // Set initial turn to BLACK (BLACK always goes first in Gomoku)
         game.getCurrentState().setCurrentTurn(PlayerColor.BLACK);
+
+        // Update room status to PLAYING
+        updateRoomStatus(game.getRoomId(), RoomStatusEnum.PLAYING);
 
         log.info("Both players ready, game started. BLACK player goes first.");
     }

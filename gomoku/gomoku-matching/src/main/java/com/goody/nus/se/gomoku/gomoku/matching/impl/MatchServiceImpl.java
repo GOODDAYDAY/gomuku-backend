@@ -9,6 +9,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -58,6 +59,7 @@ public class MatchServiceImpl implements MatchService {
 
             response.setStatus("matched");
             response.setRoomCode(roomCode);
+            response.setPlayers(Arrays.asList(playerA, playerB));
             response.setMessage("Matched with another player! Room created: " + roomCode);
 
             log.info("[Match]  Players {} & {} matched into room {}", playerA, playerB, roomCode);

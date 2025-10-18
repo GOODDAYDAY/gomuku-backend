@@ -11,4 +11,14 @@ public interface RoomCodeService {
     JoinRoomResponse joinRoom(JoinRoomRequest request, String playerId);
 
     LeaveRoomResponse leaveRoom(LeaveRoomRequest request, String playerId);
+
+    /**
+     * Save room record to database when two players are matched
+     *
+     * @param roomCode room code
+     * @param player1Id first player ID
+     * @param player2Id second player ID
+     * @param roomType room type (0=casual, 1=ranked, 2=private)
+     */
+    void saveRoomRecord(String roomCode, Long player1Id, Long player2Id, byte roomType);
 }

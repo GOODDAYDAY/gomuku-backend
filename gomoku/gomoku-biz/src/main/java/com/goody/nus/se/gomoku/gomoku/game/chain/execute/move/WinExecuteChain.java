@@ -2,6 +2,7 @@ package com.goody.nus.se.gomoku.gomoku.game.chain.execute.move;
 
 import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.chain.execute.ExecuteChain;
 import com.goody.nus.se.gomoku.gomoku.game.util.WinConditionChecker;
 import com.goody.nus.se.gomoku.gomoku.model.GameAction;
@@ -22,7 +23,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class WinExecuteChain implements ExecuteChain {
+public class WinExecuteChain extends ExecuteChain {
     @Override
     public boolean check(GameDocument game, GameAction action) {
         // Check if this move results in a win or draw
@@ -60,6 +61,9 @@ public class WinExecuteChain implements ExecuteChain {
 
         // Update game document
         game.setStatus(GameStatus.FINISHED);
+
+        // Update room status to FINISHED
+        updateRoomStatus(game.getRoomId(), RoomStatusEnum.FINISHED);
     }
 
     @Override

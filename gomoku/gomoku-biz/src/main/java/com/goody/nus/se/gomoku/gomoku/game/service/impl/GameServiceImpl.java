@@ -6,12 +6,15 @@ import com.goody.nus.se.gomoku.gomoku.api.request.GomokuActionRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.GameStateResponse;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
 import com.goody.nus.se.gomoku.gomoku.enums.PlayerColor;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.chain.execute.ExecuteChainHandler;
 import com.goody.nus.se.gomoku.gomoku.game.chain.validate.ValidateChainHandler;
 import com.goody.nus.se.gomoku.gomoku.game.service.IGameService;
 import com.goody.nus.se.gomoku.gomoku.model.GameAction;
+import com.goody.nus.se.gomoku.gomoku.model.dto.GameRoomDTO;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
 import com.goody.nus.se.gomoku.gomoku.mongo.repository.GameRepository;
+import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -39,69 +42,48 @@ public class GameServiceImpl implements IGameService {
     private final GameRepository gameRepository;
     private final ValidateChainHandler validateChainHandler;
     private final ExecuteChainHandler executeChainHandler;
+    private final IGameRoomService gameRoomService;
 
     /**
-     * Execute a game action and return the updated game state
-     *
-     * <p>Processing flow:
-     * <ol>
-     *   <li>Load game document from MongoDB by roomId</li>
-     *   <li>Validate player belongs to the game</li>
-     *   <li>Build GameAction with player color and timestamp</li>
-     *   <li>Execute appropriate handler chain based on action type</li>
-     *   <li>Validate chain execution result</li>
-     *   <li>Update game document with new state and action</li>
-     *   <li>Save to MongoDB</li>
-     *   <li>Return updated state to frontend</li>
-     * </ol>
-     *
-     * @param roomId   Room ID (game identifier)
-     * @param playerId Player ID (from URL parameter, authenticated)
-     * @param request  Action request containing action type and optional position
-     * @return GameStateResponse with current state, last action, and ready status
-     * @throws BizException if game not found, player not in game, or action invalid
+     * {@inheritDoc}
      */
     @Override
     public GameStateResponse executeAction(Long roomId, Long playerId, GomokuActionRequest request) {
-        // TODO(haotian): 2025/10/14 query room data to check if room exists
-        // 1. Load game document
-        // null when starting a new game (handled by controller)
+        // 1. Check if room exists in database
+        GameRoomDTO roomDTO = gameRoomService.findById(roomId);
+        if (roomDTO == null || roomDTO.getStatus() == RoomStatusEnum.FINISHED.getValue()) {
+            throw new BizException(ErrorCodeEnum.GAME_NOT_FOUND, roomId);
+        }
+
+        // 2. Load game document from MongoDB
         GameDocument game = gameRepository.findByRoomId(roomId)
-                // create new game if not found
+                // create new game if not found (first action in room)
                 .orElse(GameDocument.createNewGameWithRandomBlack(roomId, playerId));
 
-        // 2. Validate player belongs to game
+        // 3. Validate player belongs to game
         validatePlayer(game, playerId);
 
-        // 3. Build action
+        // 4. Build action
         GameAction action = buildAction(request, playerId, game);
 
-        // 4. Execute validation chain
+        // 5. Execute validation chain
         final boolean validate = validateChainHandler.handle(game, action);
         if (!validate) {
             throw new BizException(ErrorCodeEnum.INVALID_GAME_ACTION, action);
         }
 
-        // 5. Execute execute chain
+        // 6. Execute execute chain
         executeChainHandler.handle(game, action);
 
-        // 6. Save to MongoDB
+        // 7. Save to MongoDB
         gameRepository.save(game);
 
-        // 7. Return response
+        // 8. Return response
         return toResponse(game);
     }
 
     /**
-     * Query current game state without modification
-     *
-     * <p>Used by frontend polling to fetch latest game state.
-     * This is a read-only operation that validates player access.
-     *
-     * @param roomId   Room ID (game identifier)
-     * @param playerId Player ID (for access validation)
-     * @return GameStateResponse with current state, last action, and ready status
-     * @throws BizException if game not found or player not in game
+     * {@inheritDoc}
      */
     @Override
     public GameStateResponse getState(Long roomId, Long playerId) {
