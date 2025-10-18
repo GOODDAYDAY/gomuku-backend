@@ -19,19 +19,19 @@ public class CorsConfig {
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration config = new CorsConfiguration();
 
-        // 允许携带认证信息（如cookies、Authorization header等）
+        // Allow credentials (e.g., cookies, Authorization header)
         config.setAllowCredentials(true);
 
-        // 允许的源（生产环境建议指定具体域名）
+        // Allowed origins (specify exact domain in production)
         config.addAllowedOriginPattern("*");
 
-        // 允许的HTTP方法
+        // Allowed HTTP methods
         config.addAllowedMethod("*");
 
-        // 允许的请求头
+        // Allowed request headers
         config.addAllowedHeader("*");
 
-        // 暴露的响应头（前端可以访问的响应头）
+        // Exposed response headers (accessible by frontend)
         config.addExposedHeader("*");
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
