@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
@@ -57,6 +58,20 @@ public class MyExceptionHandler {
     public ApiResult<?> methodNotAllowedException(HttpRequestMethodNotSupportedException e) {
         log.debug("Http method not allowed.");
         return ApiResult.failed(ErrorCodeEnum.METHOD_NOT_ALLOWED);
+    }
+
+    /**
+     * Handle resource not found exception
+     *
+     * @param e NoResourceFoundException
+     * @return error response
+     */
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ApiResult<?> noResourceFoundException(NoResourceFoundException e) {
+        log.debug("Resource not found: {}", e.getResourcePath());
+        String errorMsg = "Path not found: " + e.getResourcePath();
+        return ApiResult.failed(ErrorCodeEnum.BAD_REQUEST.getErrorCode(), errorMsg);
     }
 
     /**

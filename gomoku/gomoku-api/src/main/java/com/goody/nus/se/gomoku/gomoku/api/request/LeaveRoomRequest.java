@@ -9,5 +9,4 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LeaveRoomRequest {
     private String roomCode;
-    private String playerId;
 }

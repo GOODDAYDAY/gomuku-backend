@@ -1,7 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.matching.service;
 
-import com.goody.nus.se.gomoku.gomoku.api.reponse.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
+import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.matching.MatchTestApplication;
 import com.goody.nus.se.gomoku.redis.service.RedisService;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,10 +35,9 @@ public class MatchServiceTest {
     @Test
     void testFirstPlayerWaits() {
         MatchRequest request = new MatchRequest();
-        request.setPlayerId("playerA");
         request.setMode("casual");
 
-        MatchResponse response = matchService.match(request);
+        MatchResponse response = matchService.match(request, "playerA");
 
         assertThat(response.getStatus()).isEqualTo("waiting");
         assertThat(response.getRoomCode()).isNull();
@@ -52,16 +51,14 @@ public class MatchServiceTest {
     void testTwoPlayersMatchSuccessfully() {
         // Player A joins first
         MatchRequest requestA = new MatchRequest();
-        requestA.setPlayerId("playerA");
         requestA.setMode("ranked");
-        matchService.match(requestA);
+        matchService.match(requestA, "playerA");
 
         // Player B joins later
         MatchRequest requestB = new MatchRequest();
-        requestB.setPlayerId("playerB");
         requestB.setMode("ranked");
 
-        MatchResponse response = matchService.match(requestB);
+        MatchResponse response = matchService.match(requestB, "playerB");
 
         assertThat(response.getStatus()).isEqualTo("matched");
         assertThat(response.getRoomCode()).isNotNull();
@@ -78,9 +75,8 @@ public class MatchServiceTest {
     void testMultiplePlayersMatchInPairs() {
         for (int i = 1; i <= 4; i++) {
             MatchRequest req = new MatchRequest();
-            req.setPlayerId("p" + i);
             req.setMode("casual");
-            MatchResponse response = matchService.match(req);
+            MatchResponse response = matchService.match(req, "p" + i);
 
             // odd players wait, even players match
             if (i % 2 == 0) {

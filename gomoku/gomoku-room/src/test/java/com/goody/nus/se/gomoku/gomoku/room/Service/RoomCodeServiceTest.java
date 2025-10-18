@@ -1,8 +1,8 @@
 package com.goody.nus.se.gomoku.gomoku.room.Service;
 
-import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
+import com.goody.nus.se.gomoku.gomoku.api.response.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.room.RoomTestApplication;
 import com.goody.nus.se.gomoku.redis.service.RedisService;
 import org.junit.jupiter.api.BeforeEach;
@@ -29,7 +29,8 @@ public class RoomCodeServiceTest {
         // Warring! Clear Redis before each test
         for (String key : redisService.keys("room:*")) {
             redisService.delete(key);
-        }    }
+        }
+    }
 
     /**
      * Test the createRoom method to ensure it generates a valid 6-digit code
@@ -136,8 +137,7 @@ public class RoomCodeServiceTest {
         roomCodeService.joinRoom(new JoinRoomRequest(roomCode), requestPlayerId);
         LeaveRoomRequest leaveRequest = new LeaveRoomRequest();
         leaveRequest.setRoomCode(roomCode);
-        leaveRequest.setPlayerId("userA");
-        roomCodeService.leaveRoom(leaveRequest);
+        roomCodeService.leaveRoom(leaveRequest, "userA");
 
         assertThat(redisService.exists("room:" + roomCode)).isFalse();
     }

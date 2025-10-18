@@ -1,14 +1,12 @@
-package com.goody.nus.se.gomoku.user.api.reponse;
+package com.goody.nus.se.gomoku.user.api.response;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
-
 /**
- * User registration response
+ * User login response
  *
  * @author HaoTian
  * @version 1.0, 2025/10/4
@@ -17,7 +15,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class UserRegisterResponse {
+public class UserLoginResponse {
 
     /**
      * User ID
@@ -40,22 +38,7 @@ public class UserRegisterResponse {
     private String avatarUrl;
 
     /**
-     * Country
+     * Authentication token (JWT or session token)
      */
-    private String country;
-
-    /**
-     * Gender (0=unknown, 1=male, 2=female)
-     */
-    private Byte gender;
-
-    /**
-     * Account status (0=inactive, 1=active, 2=disabled, 3=deleted)
-     */
-    private Byte status;
-
-    /**
-     * Creation time
-     */
-    private LocalDateTime createdAt;
+    private String token;
 }
