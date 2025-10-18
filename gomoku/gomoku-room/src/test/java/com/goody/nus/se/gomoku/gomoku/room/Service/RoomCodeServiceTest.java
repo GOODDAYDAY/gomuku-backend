@@ -2,6 +2,7 @@ package com.goody.nus.se.gomoku.gomoku.room.Service;
 
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
+import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.room.RoomTestApplication;
 import com.goody.nus.se.gomoku.redis.service.RedisService;
 import org.junit.jupiter.api.BeforeEach;
@@ -123,6 +124,23 @@ public class RoomCodeServiceTest {
         JoinRoomResponse response = roomCodeService.joinRoom(request, requestPlayerIdC);
         assertThat(response.getStatus()).isEqualTo("full");
         assertThat(response.getPlayers()).containsExactlyInAnyOrder("userA", "userB");
+    }
+
+    /**
+     * Test the leaveRoom method to ensure it removes the player and deletes the room when empty.
+     */
+    @Test
+    void testLeaveRoomAndDeleteWhenEmpty() {
+        CreateRoomRequest createRequest = new CreateRoomRequest();
+        createRequest.setPlayerId("userA");
+        String roomCode = roomCodeService.createRoom(createRequest);
+        roomCodeService.joinRoom(new JoinRoomRequest(roomCode, "userA"));
+        LeaveRoomRequest leaveRequest = new LeaveRoomRequest();
+        leaveRequest.setRoomCode(roomCode);
+        leaveRequest.setPlayerId("userA");
+        roomCodeService.leaveRoom(leaveRequest);
+
+        assertThat(redisService.exists("room:" + roomCode)).isFalse();
     }
 
 }

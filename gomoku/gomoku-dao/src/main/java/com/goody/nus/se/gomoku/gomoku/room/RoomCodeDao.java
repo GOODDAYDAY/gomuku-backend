@@ -8,4 +8,6 @@ public interface RoomCodeDao {
      List<String> getPlayersByRoom(String roomCode);
      void addPlayerToRoom(String roomCode, String playerId);
      void updateRoomTTL(String roomCode, int ttlMinutes);
+     void removePlayerFromRoom(String roomCode, String playerId);
+     void deleteRoom(String roomCode);
 }

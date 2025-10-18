@@ -2,9 +2,11 @@ package com.goody.nus.se.gomoku.user.biz.service;
 
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserResetPasswordResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
 
 /**
  * user login biz service
@@ -44,4 +46,22 @@ public interface IUserLoginBizService {
      * @return user verify response with user info
      */
     UserVerifyResponse verify(String token);
+
+    /**
+     * Reset user password
+     * Note: Token validation is already done on the frontend
+     *
+     * @param userId  user ID from X-USER-ID header
+     * @param request user reset password request
+     * @return user reset password response
+     */
+    UserResetPasswordResponse resetPassword(Long userId, UserResetPasswordRequest request);
+
+    /**
+     * User logout
+     * Invalidate user token to force re-login
+     *
+     * @param userId user ID
+     */
+    void logout(Long userId);
 }

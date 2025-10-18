@@ -6,11 +6,12 @@ import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerScoreRuleMappe
 import com.goody.nus.se.gomoku.ranking.model.dto.ScoreRuleDTO;
 import com.goody.nus.se.gomoku.ranking.model.entity.ScoreRule;
 import com.goody.nus.se.gomoku.ranking.service.interfaces.IScoreRuleService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 /**
  * Service implementation for ScoreRule
@@ -27,13 +28,13 @@ public class ScoreRuleServiceImpl implements IScoreRuleService {
     @Override
     public Long save(ScoreRuleDTO dto) {
         if (dto == null) {
-                return null;
+            return null;
         }
-        
+
         if (dto.getId() == null) {
-                dto.setId(UidGeneratorUtil.generateUid());
+            dto.setId(UidGeneratorUtil.generateUid());
         }
-        
+
         ScoreRule entity = dto.toEntity();
         int result = scoreRuleMapper.insertSelective(entity);
         return result > 0 ? entity.getId() : null;
@@ -42,38 +43,38 @@ public class ScoreRuleServiceImpl implements IScoreRuleService {
     @Override
     public int saveBatch(List<ScoreRuleDTO> dtoList) {
         if (dtoList == null || dtoList.isEmpty()) {
-                return 0;
+            return 0;
         }
-        
+
         List<ScoreRule> entityList = dtoList.stream()
                 .filter(dto -> dto != null)
                 .peek(dto -> {
-                        if (dto.getId() == null) {
-                                dto.setId(UidGeneratorUtil.generateUid());
-                            }
-                            if (dto.getCreatedAt() == null) {
-                                    dto.setCreatedAt(LocalDateTime.now());
-                                }
-                                if (dto.getUpdatedAt() == null) {
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
-                                })
-                                .map(ScoreRuleDTO::toEntity)
-                                .collect(Collectors.toList());
-                        
-                        if (entityList.isEmpty()) {
-                                return 0;
-                        }
-                        
-                        return scoreRuleMapper.insertMultiple(entityList);
+                    if (dto.getId() == null) {
+                        dto.setId(UidGeneratorUtil.generateUid());
+                    }
+                    if (dto.getCreatedTime() == null) {
+                        dto.setCreatedTime(LocalDateTime.now());
+                    }
+                    if (dto.getUpdatedTime() == null) {
+                        dto.setUpdatedTime(LocalDateTime.now());
+                    }
+                })
+                .map(ScoreRuleDTO::toEntity)
+                .collect(Collectors.toList());
+
+        if (entityList.isEmpty()) {
+            return 0;
+        }
+
+        return scoreRuleMapper.insertMultiple(entityList);
     }
 
     @Override
     public int update(ScoreRuleDTO dto) {
         if (dto == null) {
-                return 0;
+            return 0;
         }
-        
+
         ScoreRule entity = dto.toEntity();
         return scoreRuleMapper.updateByPrimaryKeySelective(entity);
     }
@@ -81,18 +82,18 @@ public class ScoreRuleServiceImpl implements IScoreRuleService {
     @Override
     public int deleteById(Long id) {
         if (id == null) {
-                return 0;
+            return 0;
         }
-        
+
         return scoreRuleMapper.deleteByPrimaryKey(id);
     }
 
     @Override
     public ScoreRuleDTO findById(Long id) {
         if (id == null) {
-                return null;
+            return null;
         }
-        
+
         ScoreRule entity = scoreRuleMapper.selectByPrimaryKey(id).orElse(null);
         return entity != null ? ScoreRuleDTO.fromEntity(entity) : null;
     }

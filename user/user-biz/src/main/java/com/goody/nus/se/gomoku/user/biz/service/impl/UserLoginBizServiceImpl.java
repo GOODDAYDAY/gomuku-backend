@@ -5,19 +5,25 @@ import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckerReentrantThreadLo
 import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckers;
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserResetPasswordResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
+import com.goody.nus.se.gomoku.user.model.dto.UserTokenDTO;
 import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
 import com.goody.nus.se.gomoku.user.security.service.IPasswordHashService;
 import com.goody.nus.se.gomoku.user.security.service.IRsaSecurityService;
 import com.goody.nus.se.gomoku.user.service.interfaces.IUserService;
+import com.goody.nus.se.gomoku.user.service.interfaces.IUserTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.UNKNOWN_ERROR;
 import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_RETRIEVE_USER;
@@ -40,6 +46,7 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
     private final IPasswordHashService passwordHashService;
     private final IUserService userService;
     private final IJwtTokenService jwtTokenService;
+    private final IUserTokenService userTokenService;
 
     @Override
     public String publicKey() {
@@ -151,12 +158,26 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
             throw new BizException(USER_INVALID_PASSWORD);
         }
 
-        // 4. Generate JWT token
-        String token = jwtTokenService.generateToken(user.getId(), user.getEmail(), user.getNickname());
+        // 4. Generate or update refresh token
+        String refreshToken = UUID.randomUUID().toString();
+        UserTokenDTO userToken = UserTokenDTO.builder()
+                .userId(user.getId())
+                .refreshToken(refreshToken)
+                .expiresAt(java.time.LocalDateTime.now().plusDays(7)) // 7 days expiration
+                .build();
+
+        int tokenSaved = userTokenService.saveOrUpdate(userToken);
+        if (tokenSaved == 0) {
+            log.warn("Failed to save user token for userId={}", user.getId());
+            throw new BizException(USER_FAILED_TO_SAVE_USER);
+        }
+
+        // 5. Generate JWT token with refresh token
+        String token = jwtTokenService.generateToken(user.getId(), user.getEmail(), user.getNickname(), refreshToken);
 
         log.info("User login completed successfully: userId={}, email={}", user.getId(), user.getEmail());
 
-        // 5. Build response
+        // 6. Build response
         return UserLoginResponse.builder()
                 .userId(user.getId())
                 .email(user.getEmail())
@@ -178,16 +199,50 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
             token = token.substring(7);
         }
 
-        // Verify token and extract user ID
-        Long userId = jwtTokenService.verifyToken(token);
+        // 1. Extract userId from JWT WITHOUT verifying signature
+        Long userId = jwtTokenService.extractUserId(token);
         if (userId == null) {
-            log.warn("Token verification failed");
+            log.warn("Failed to extract userId from JWT");
             return UserVerifyResponse.builder()
                     .valid(false)
                     .build();
         }
 
-        // Query user info from database
+        // 2. Query database to get refresh token by userId
+        UserTokenDTO userToken = userTokenService.findByUserId(userId);
+        if (userToken == null) {
+            log.warn("No refresh token found in database for userId={}", userId);
+            return UserVerifyResponse.builder()
+                    .valid(false)
+                    .build();
+        }
+
+        // 3. Check if refresh token is expired
+        if (userToken.getExpiresAt().isBefore(java.time.LocalDateTime.now())) {
+            log.warn("Refresh token expired for userId={}", userId);
+            return UserVerifyResponse.builder()
+                    .valid(false)
+                    .build();
+        }
+
+        // 4. Verify JWT signature using refresh token from database
+        Long verifiedUserId = jwtTokenService.verifyToken(token, userToken.getRefreshToken());
+        if (verifiedUserId == null) {
+            log.warn("JWT signature verification failed for userId={}", userId);
+            return UserVerifyResponse.builder()
+                    .valid(false)
+                    .build();
+        }
+
+        // 5. Verify userId matches
+        if (!verifiedUserId.equals(userId)) {
+            log.warn("User ID mismatch: extracted={}, verified={}", userId, verifiedUserId);
+            return UserVerifyResponse.builder()
+                    .valid(false)
+                    .build();
+        }
+
+        // 6. Query user info from database
         UserDTO user = userService.findById(userId);
         if (user == null) {
             log.warn("User not found for userId={}", userId);
@@ -203,5 +258,72 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
                 .nickname(user.getNickname())
                 .valid(true)
                 .build();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public UserResetPasswordResponse resetPassword(Long userId, UserResetPasswordRequest request) {
+        log.info("Password reset started for userId={}", userId);
+
+        // 1. Query user from database
+        UserDTO user = userService.findById(userId);
+        if (user == null) {
+            log.error("User not found for userId={}", userId);
+            throw new BizException(USER_USER_NOT_FOUND);
+        }
+
+        // 2. Decrypt new password from RSA encryption
+        String plainNewPassword;
+        try {
+            plainNewPassword = passwordHashService.decryptPassword(request.getEncryptedNewPassword());
+        } catch (Exception e) {
+            log.warn("Failed to decrypt new password for userId={}", userId);
+            throw new BizException(USER_INVALID_PASSWORD);
+        }
+
+        // 3. Generate new salt
+        String newSalt = passwordHashService.generateSalt();
+
+        // 4. Hash new password with new salt
+        String newPasswordHash = passwordHashService.hashPassword(plainNewPassword, newSalt);
+
+        // 5. Update user password
+        UserDTO updateDTO = UserDTO.builder()
+                .id(userId)
+                .passwordHash(newPasswordHash)
+                .passwordSalt(newSalt)
+                .build();
+
+        int result = userService.update(updateDTO);
+        if (result == 0) {
+            log.error("Failed to update password for userId={}", userId);
+            throw new BizException(USER_FAILED_TO_SAVE_USER);
+        }
+
+        log.info("Password reset completed successfully for userId={}", userId);
+
+        // 6. Delete user token to force re-login
+        userTokenService.deleteByUserId(userId);
+        log.debug("User token deleted for userId={}, user must re-login", userId);
+
+        // 7. Build response
+        return UserResetPasswordResponse.builder()
+                .email(user.getEmail())
+                .message("Password reset successfully")
+                .build();
+    }
+
+    @Override
+    public void logout(Long userId) {
+        log.info("User logout started for userId={}", userId);
+
+        // Delete user token from database
+        int deleted = userTokenService.deleteByUserId(userId);
+
+        if (deleted > 0) {
+            log.info("User logout completed successfully for userId={}", userId);
+        } else {
+            log.warn("No token found to delete for userId={}", userId);
+        }
     }
 }

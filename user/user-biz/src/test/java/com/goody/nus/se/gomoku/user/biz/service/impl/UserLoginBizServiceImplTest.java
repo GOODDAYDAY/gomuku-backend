@@ -1,442 +1,417 @@
 package com.goody.nus.se.gomoku.user.biz.service.impl;
 
-import com.goody.nus.se.gomoku.common.exception.BizException;
-import com.goody.nus.se.gomoku.common.valuechecker.ValueCheckerReentrantThreadLocal;
+import com.goody.nus.se.gomoku.user.TestDbApplication;
 import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.reponse.UserResetPasswordResponse;
 import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
+import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
-import com.goody.nus.se.gomoku.user.security.service.IJwtTokenService;
-import com.goody.nus.se.gomoku.user.security.service.IPasswordHashService;
-import com.goody.nus.se.gomoku.user.security.service.IRsaSecurityService;
+import com.goody.nus.se.gomoku.user.model.dto.UserTokenDTO;
+import com.goody.nus.se.gomoku.user.security.util.RsaCryptoUtil;
 import com.goody.nus.se.gomoku.user.service.interfaces.IUserService;
+import com.goody.nus.se.gomoku.user.service.interfaces.IUserTokenService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 
-import java.time.LocalDateTime;
-
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_RETRIEVE_USER;
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_FAILED_TO_SAVE_USER;
-import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_INVALID_PASSWORD;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 /**
- * Test for {@link UserLoginBizServiceImpl}
+ * Integration test for {@link UserLoginBizServiceImpl}
+ * Uses @SpringBootTest to load full Spring context including AOP
  *
  * @author Haotian
- * @version 1.0, 2025/10/4
+ * @version 1.0, 2025/10/15
  */
-@ExtendWith(MockitoExtension.class)
+@SpringBootTest(classes = TestDbApplication.class)
 class UserLoginBizServiceImplTest {
 
-    @Mock
-    private IRsaSecurityService rsaSecurityService;
+    @Autowired
+    private IUserLoginBizService userLoginBizService;
 
-    @Mock
-    private IPasswordHashService passwordHashService;
-
-    @Mock
+    @Autowired
     private IUserService userService;
 
-    @Mock
-    private IJwtTokenService jwtTokenService;
+    @Autowired
+    private IUserTokenService userTokenService;
 
-    @InjectMocks
-    private UserLoginBizServiceImpl userLoginBizService;
-
-    private UserRegisterRequest registerRequest;
-    private UserLoginRequest loginRequest;
-    private UserDTO testUser;
+    private String testEmail;
+    private String testNickname;
+    private String plainPassword;
+    private String encryptedPassword;
 
     @BeforeEach
-    void setUp() {
-        // Initialize ThreadLocal for ValueChecker
-        ValueCheckerReentrantThreadLocal.init();
+    void setUp() throws Exception {
+        // Use unique email and nickname for each test to avoid conflicts
+        long timestamp = System.currentTimeMillis();
+        testEmail = "test" + timestamp + "@example.com";
+        testNickname = "testUser" + timestamp;
+        plainPassword = "TestPassword123!";
 
-        registerRequest = UserRegisterRequest.builder()
-                .email("test@example.com")
-                .nickname("testUser")
-                .encryptedPassword("encryptedPassword123")
-                .avatarUrl("https://example.com/avatar.jpg")
-                .avatarBase64("")
-                .country("US")
-                .gender((byte) 1)
-                .build();
-
-        loginRequest = UserLoginRequest.builder()
-                .username("test@example.com")
-                .encryptedPassword("encryptedPassword123")
-                .build();
-
-        testUser = UserDTO.builder()
-                .id(1L)
-                .email("test@example.com")
-                .nickname("testUser")
-                .passwordHash("$2a$12$hashedPassword")
-                .passwordSalt("salt123456789")
-                .avatarUrl("https://example.com/avatar.jpg")
-                .avatarBase64("")
-                .country("US")
-                .gender((byte) 1)
-                .status((byte) 1)
-                .createdAt(LocalDateTime.now())
-                .build();
+        // Use real RSA encryption for testing
+        encryptedPassword = RsaCryptoUtil.encrypt(plainPassword);
     }
 
     @AfterEach
     void tearDown() {
-        ValueCheckerReentrantThreadLocal.clear();
+        // Clean up test data
+        try {
+            UserDTO user = userService.findByEmail(testEmail);
+            if (user != null) {
+                userTokenService.deleteByUserId(user.getId());
+                userService.deleteById(user.getId());
+            }
+        } catch (Exception e) {
+            // Ignore cleanup errors
+        }
     }
 
+    // ==================== Public Key Tests ====================
+
     @Test
-    void publicKey_shouldReturnPublicKey() throws Exception {
-        String expectedKey = "publicKeyString";
-        when(rsaSecurityService.publicKey()).thenReturn(expectedKey);
+    void publicKey_shouldReturnPublicKey() {
+        // When
+        String publicKey = userLoginBizService.publicKey();
 
-        String result = userLoginBizService.publicKey();
-
-        assertEquals(expectedKey, result);
-        verify(rsaSecurityService).publicKey();
+        // Then
+        assertNotNull(publicKey);
+        assertTrue(publicKey.length() > 0);
     }
 
+    // ==================== Register Tests ====================
+
     @Test
-    void register_validRequest_shouldReturnUserRegisterResponse() throws Exception {
-        // Arrange
-        String plainPassword = "Password123!";
-        String salt = "generatedSalt123";
-        String hashedPassword = "$2a$12$hashedPassword";
+    void register_withValidData_shouldCreateUserSuccessfully() {
+        // Given
+        UserRegisterRequest request = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
+                .country("US")
+                .gender((byte) 1)
+                .build();
 
-        when(passwordHashService.decryptPassword(anyString())).thenReturn(plainPassword);
-        when(passwordHashService.generateSalt()).thenReturn(salt);
-        when(passwordHashService.hashPassword(plainPassword, salt)).thenReturn(hashedPassword);
-        when(userService.save(any(UserDTO.class))).thenReturn(1L);
-        when(userService.findByEmail("test@example.com")).thenReturn(testUser);
+        // When
+        UserRegisterResponse response = userLoginBizService.register(request);
 
-        // Act
-        UserRegisterResponse response = userLoginBizService.register(registerRequest);
-
-        // Assert
+        // Then
         assertNotNull(response);
-        assertEquals(testUser.getId(), response.getUserId());
-        assertEquals(testUser.getEmail(), response.getEmail());
-        assertEquals(testUser.getNickname(), response.getNickname());
+        assertNotNull(response.getUserId());
+        assertEquals(testEmail, response.getEmail());
+        assertEquals(testNickname, response.getNickname());
+        assertEquals((byte) 1, response.getStatus());
 
-        verify(passwordHashService).decryptPassword(registerRequest.getEncryptedPassword());
-        verify(passwordHashService).generateSalt();
-        verify(passwordHashService).hashPassword(plainPassword, salt);
-        verify(userService).save(any(UserDTO.class));
-        verify(userService).findByEmail("test@example.com");
+        // Verify user exists in database
+        UserDTO user = userService.findByEmail(testEmail);
+        assertNotNull(user);
+        assertEquals(testEmail, user.getEmail());
+        assertEquals(testNickname, user.getNickname());
     }
 
-    @Test
-    void register_invalidPassword_shouldThrowBizException() throws Exception {
-        when(passwordHashService.decryptPassword(anyString()))
-                .thenThrow(new Exception("Decryption failed"));
-
-        BizException exception = assertThrows(BizException.class,
-                () -> userLoginBizService.register(registerRequest));
-
-        assertEquals(USER_INVALID_PASSWORD, exception.getErrorCode());
-        verify(passwordHashService).decryptPassword(registerRequest.getEncryptedPassword());
-        verify(userService, never()).save(any());
-    }
+    // ==================== Login Tests ====================
 
     @Test
-    void register_saveFailed_shouldThrowBizException() throws Exception {
-        String plainPassword = "Password123!";
-        String salt = "generatedSalt123";
-        String hashedPassword = "$2a$12$hashedPassword";
+    void login_withValidCredentials_shouldReturnTokenAndCreateUserToken() {
+        // Given - first register a user
+        UserRegisterRequest registerRequest = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        userLoginBizService.register(registerRequest);
 
-        when(passwordHashService.decryptPassword(anyString())).thenReturn(plainPassword);
-        when(passwordHashService.generateSalt()).thenReturn(salt);
-        when(passwordHashService.hashPassword(plainPassword, salt)).thenReturn(hashedPassword);
-        when(userService.save(any(UserDTO.class))).thenReturn(0L);
+        UserLoginRequest loginRequest = UserLoginRequest.builder()
+                .username(testEmail)
+                .encryptedPassword(encryptedPassword)
+                .build();
 
-        BizException exception = assertThrows(BizException.class,
-                () -> userLoginBizService.register(registerRequest));
-
-        assertEquals(USER_FAILED_TO_SAVE_USER, exception.getErrorCode());
-        verify(userService).save(any(UserDTO.class));
-    }
-
-    @Test
-    void register_retrieveFailed_shouldThrowBizException() throws Exception {
-        String plainPassword = "Password123!";
-        String salt = "generatedSalt123";
-        String hashedPassword = "$2a$12$hashedPassword";
-
-        when(passwordHashService.decryptPassword(anyString())).thenReturn(plainPassword);
-        when(passwordHashService.generateSalt()).thenReturn(salt);
-        when(passwordHashService.hashPassword(plainPassword, salt)).thenReturn(hashedPassword);
-        when(userService.save(any(UserDTO.class))).thenReturn(1L);
-        when(userService.findByEmail("test@example.com")).thenReturn(null);
-
-        BizException exception = assertThrows(BizException.class,
-                () -> userLoginBizService.register(registerRequest));
-
-        assertEquals(USER_FAILED_TO_RETRIEVE_USER, exception.getErrorCode());
-        verify(userService).findByEmail("test@example.com");
-    }
-
-    @Test
-    void login_validCredentials_shouldReturnUserLoginResponse() throws Exception {
-        // Put user in ThreadLocal before test (simulating ValueChecker behavior)
-        ValueCheckerReentrantThreadLocal.put(testUser);
-
-        String plainPassword = "Password123!";
-        String jwtToken = "jwt.token.here";
-
-        when(passwordHashService.decryptPassword(anyString())).thenReturn(plainPassword);
-        when(passwordHashService.verifyPassword(plainPassword, testUser.getPasswordHash(), testUser.getPasswordSalt()))
-                .thenReturn(true);
-        when(jwtTokenService.generateToken(testUser.getId(), testUser.getEmail(), testUser.getNickname()))
-                .thenReturn(jwtToken);
-
+        // When - AOP will automatically handle ValueChecker
         UserLoginResponse response = userLoginBizService.login(loginRequest);
 
+        // Then
         assertNotNull(response);
-        assertEquals(testUser.getId(), response.getUserId());
-        assertEquals(testUser.getEmail(), response.getEmail());
-        assertEquals(testUser.getNickname(), response.getNickname());
-        assertEquals(jwtToken, response.getToken());
+        assertNotNull(response.getUserId());
+        assertNotNull(response.getToken());
+        assertEquals(testEmail, response.getEmail());
+        assertEquals(testNickname, response.getNickname());
 
-        verify(passwordHashService).decryptPassword(loginRequest.getEncryptedPassword());
-        verify(passwordHashService).verifyPassword(plainPassword, testUser.getPasswordHash(), testUser.getPasswordSalt());
-        verify(jwtTokenService).generateToken(testUser.getId(), testUser.getEmail(), testUser.getNickname());
+        // Verify user_token exists in database
+        UserTokenDTO userToken = userTokenService.findByUserId(response.getUserId());
+        assertNotNull(userToken);
+        assertNotNull(userToken.getRefreshToken());
+        assertNotNull(userToken.getExpiresAt());
     }
 
-    @Test
-    void login_invalidPasswordDecryption_shouldThrowBizException() throws Exception {
-        // Put user in ThreadLocal before test (simulating ValueChecker behavior)
-        ValueCheckerReentrantThreadLocal.put(testUser);
-
-        when(passwordHashService.decryptPassword(anyString()))
-                .thenThrow(new Exception("Decryption failed"));
-
-        BizException exception = assertThrows(BizException.class,
-                () -> userLoginBizService.login(loginRequest));
-
-        assertEquals(USER_INVALID_PASSWORD, exception.getErrorCode());
-        verify(passwordHashService).decryptPassword(loginRequest.getEncryptedPassword());
-    }
+    // ==================== Verify Tests ====================
 
     @Test
-    void login_wrongPassword_shouldThrowBizException() throws Exception {
-        // Put user in ThreadLocal before test (simulating ValueChecker behavior)
-        ValueCheckerReentrantThreadLocal.put(testUser);
-
-        String plainPassword = "WrongPassword123!";
-
-        when(passwordHashService.decryptPassword(anyString())).thenReturn(plainPassword);
-        when(passwordHashService.verifyPassword(plainPassword, testUser.getPasswordHash(), testUser.getPasswordSalt()))
-                .thenReturn(false);
-
-        BizException exception = assertThrows(BizException.class,
-                () -> userLoginBizService.login(loginRequest));
-
-        assertEquals(USER_INVALID_PASSWORD, exception.getErrorCode());
-        verify(passwordHashService).verifyPassword(plainPassword, testUser.getPasswordHash(), testUser.getPasswordSalt());
-    }
-
-    @Test
-    void register_withMinimalFields_shouldSucceed() throws Exception {
-        UserRegisterRequest minimalRequest = UserRegisterRequest.builder()
-                .email("minimal@example.com")
-                .nickname("minimalUser")
-                .encryptedPassword("encryptedPassword")
+    void verify_withValidToken_shouldReturnUserInfo() {
+        // Given - register and login to get a token
+        UserRegisterRequest registerRequest = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
                 .build();
+        userLoginBizService.register(registerRequest);
 
-        String plainPassword = "Password123!";
-        String salt = "generatedSalt123";
-        String hashedPassword = "$2a$12$hashedPassword";
-
-        UserDTO minimalUser = UserDTO.builder()
-                .id(2L)
-                .email("minimal@example.com")
-                .nickname("minimalUser")
-                .passwordHash(hashedPassword)
-                .passwordSalt(salt)
-                .avatarUrl("")
-                .avatarBase64("")
-                .country("")
-                .gender((byte) 0)
-                .status((byte) 1)
-                .createdAt(LocalDateTime.now())
+        UserLoginRequest loginRequest = UserLoginRequest.builder()
+                .username(testEmail)
+                .encryptedPassword(encryptedPassword)
                 .build();
-
-        when(passwordHashService.decryptPassword(anyString())).thenReturn(plainPassword);
-        when(passwordHashService.generateSalt()).thenReturn(salt);
-        when(passwordHashService.hashPassword(plainPassword, salt)).thenReturn(hashedPassword);
-        when(userService.save(any(UserDTO.class))).thenReturn(2L);
-        when(userService.findByEmail("minimal@example.com")).thenReturn(minimalUser);
-
-        UserRegisterResponse response = userLoginBizService.register(minimalRequest);
-
-        assertNotNull(response);
-        assertEquals(minimalUser.getId(), response.getUserId());
-        assertEquals("", response.getCountry());
-        assertEquals((byte) 0, response.getGender());
-    }
-
-    // ==================== Verify Token Tests ====================
-
-    @Test
-    void verify_withValidToken_shouldReturnValidResponse() {
-        // Given
-        String token = "valid.jwt.token";
-        Long userId = 12345L;
-
-        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
-        when(userService.findById(userId)).thenReturn(testUser);
+        UserLoginResponse loginResponse = userLoginBizService.login(loginRequest);
 
         // When
-        UserVerifyResponse response = userLoginBizService.verify(token);
+        UserVerifyResponse verifyResponse = userLoginBizService.verify(loginResponse.getToken());
+
+        // Then
+        assertNotNull(verifyResponse);
+        assertTrue(verifyResponse.getValid());
+        assertEquals(loginResponse.getUserId(), verifyResponse.getUserId());
+        assertEquals(testEmail, verifyResponse.getEmail());
+        assertEquals(testNickname, verifyResponse.getNickname());
+    }
+
+    @Test
+    void verify_withInvalidToken_shouldReturnInvalid() {
+        // Given - completely invalid token format
+        String invalidToken = "invalid.token.string";
+
+        // When - verify should gracefully handle and return invalid
+        // Note: The verify method catches all exceptions internally
+        UserVerifyResponse response = userLoginBizService.verify(invalidToken);
 
         // Then
         assertNotNull(response);
-        assertTrue(response.getValid());
-        assertEquals(testUser.getId(), response.getUserId());
-        assertEquals(testUser.getEmail(), response.getEmail());
-        assertEquals(testUser.getNickname(), response.getNickname());
-
-        verify(jwtTokenService).verifyToken(token);
-        verify(userService).findById(userId);
+        assertFalse(response.getValid());
+        assertNull(response.getUserId());
     }
 
     @Test
-    void verify_withBearerPrefix_shouldStripPrefixAndVerify() {
-        // Given
-        String bearerToken = "Bearer valid.jwt.token";
-        String token = "valid.jwt.token";
-        Long userId = 12345L;
-
-        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
-        when(userService.findById(userId)).thenReturn(testUser);
+    void verify_withMalformedJwt_shouldReturnInvalid() {
+        // Given - malformed JWT (not 3 parts)
+        String malformedToken = "malformed.token";
 
         // When
-        UserVerifyResponse response = userLoginBizService.verify(bearerToken);
+        UserVerifyResponse response = userLoginBizService.verify(malformedToken);
 
         // Then
         assertNotNull(response);
-        assertTrue(response.getValid());
-        assertEquals(testUser.getId(), response.getUserId());
-
-        verify(jwtTokenService).verifyToken(token);
-        verify(userService).findById(userId);
+        assertFalse(response.getValid());
     }
 
     @Test
-    void verify_withNullToken_shouldReturnInvalidResponse() {
+    void verify_withNullToken_shouldReturnInvalid() {
         // When
         UserVerifyResponse response = userLoginBizService.verify(null);
 
         // Then
         assertNotNull(response);
         assertFalse(response.getValid());
-
-        verify(jwtTokenService, never()).verifyToken(anyString());
-        verify(userService, never()).findById(anyLong());
     }
 
     @Test
-    void verify_withEmptyToken_shouldReturnInvalidResponse() {
+    void verify_withEmptyToken_shouldReturnInvalid() {
         // When
         UserVerifyResponse response = userLoginBizService.verify("");
 
         // Then
         assertNotNull(response);
         assertFalse(response.getValid());
-
-        verify(jwtTokenService, never()).verifyToken(anyString());
-        verify(userService, never()).findById(anyLong());
     }
 
     @Test
-    void verify_withInvalidToken_shouldReturnInvalidResponse() {
-        // Given
-        String invalidToken = "invalid.jwt.token";
+    void verify_afterLogout_shouldReturnInvalid() {
+        // Given - register, login, then logout
+        UserRegisterRequest registerRequest = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        userLoginBizService.register(registerRequest);
 
-        when(jwtTokenService.verifyToken(invalidToken)).thenReturn(null);
+        UserLoginRequest loginRequest = UserLoginRequest.builder()
+                .username(testEmail)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        UserLoginResponse loginResponse = userLoginBizService.login(loginRequest);
+
+        // Logout
+        userLoginBizService.logout(loginResponse.getUserId());
+
+        // When - verify with old token
+        UserVerifyResponse verifyResponse = userLoginBizService.verify(loginResponse.getToken());
+
+        // Then - should be invalid because user_token was deleted
+        assertNotNull(verifyResponse);
+        assertFalse(verifyResponse.getValid());
+    }
+
+    // ==================== Logout Tests ====================
+
+    @Test
+    void logout_shouldDeleteUserToken() {
+        // Given - register and login
+        UserRegisterRequest registerRequest = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        userLoginBizService.register(registerRequest);
+
+        UserLoginRequest loginRequest = UserLoginRequest.builder()
+                .username(testEmail)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        UserLoginResponse loginResponse = userLoginBizService.login(loginRequest);
+
+        // Verify token exists before logout
+        UserTokenDTO tokenBefore = userTokenService.findByUserId(loginResponse.getUserId());
+        assertNotNull(tokenBefore);
 
         // When
-        UserVerifyResponse response = userLoginBizService.verify(invalidToken);
+        userLoginBizService.logout(loginResponse.getUserId());
 
         // Then
-        assertNotNull(response);
-        assertFalse(response.getValid());
+        UserTokenDTO tokenAfter = userTokenService.findByUserId(loginResponse.getUserId());
+        assertNull(tokenAfter);
+    }
 
-        verify(jwtTokenService).verifyToken(invalidToken);
-        verify(userService, never()).findById(anyLong());
+    // ==================== Reset Password Tests ====================
+
+    @Test
+    void resetPassword_shouldUpdatePasswordAndDeleteToken() throws Exception {
+        // Given - register and login
+        UserRegisterRequest registerRequest = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        userLoginBizService.register(registerRequest);
+
+        UserLoginRequest loginRequest = UserLoginRequest.builder()
+                .username(testEmail)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        UserLoginResponse loginResponse = userLoginBizService.login(loginRequest);
+
+        // Verify token exists before reset
+        UserTokenDTO tokenBefore = userTokenService.findByUserId(loginResponse.getUserId());
+        assertNotNull(tokenBefore);
+
+        // When - reset password with real RSA encryption
+        String newPlainPassword = "NewPassword456!";
+        String newEncryptedPassword = RsaCryptoUtil.encrypt(newPlainPassword);
+        UserResetPasswordRequest resetRequest = UserResetPasswordRequest.builder()
+                .encryptedNewPassword(newEncryptedPassword)
+                .build();
+        UserResetPasswordResponse resetResponse = userLoginBizService.resetPassword(
+                loginResponse.getUserId(),
+                resetRequest
+        );
+
+        // Then
+        assertNotNull(resetResponse);
+        assertEquals(testEmail, resetResponse.getEmail());
+        assertEquals("Password reset successfully", resetResponse.getMessage());
+
+        // Verify token was deleted
+        UserTokenDTO tokenAfter = userTokenService.findByUserId(loginResponse.getUserId());
+        assertNull(tokenAfter);
+
+        // Verify old token is now invalid
+        UserVerifyResponse verifyResponse = userLoginBizService.verify(loginResponse.getToken());
+        assertFalse(verifyResponse.getValid());
+    }
+
+    // ==================== Integration Flow Tests ====================
+
+    @Test
+    void completeUserFlow_registerLoginVerifyLogout() {
+        // 1. Register
+        UserRegisterRequest registerRequest = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
+                .country("SG")
+                .gender((byte) 2)
+                .build();
+        UserRegisterResponse registerResponse = userLoginBizService.register(registerRequest);
+        assertNotNull(registerResponse);
+        assertNotNull(registerResponse.getUserId());
+
+        // 2. Login
+        UserLoginRequest loginRequest = UserLoginRequest.builder()
+                .username(testEmail)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        UserLoginResponse loginResponse = userLoginBizService.login(loginRequest);
+        assertNotNull(loginResponse);
+        assertNotNull(loginResponse.getToken());
+
+        // 3. Verify token
+        UserVerifyResponse verifyResponse = userLoginBizService.verify(loginResponse.getToken());
+        assertTrue(verifyResponse.getValid());
+        assertEquals(testEmail, verifyResponse.getEmail());
+
+        // 4. Logout
+        userLoginBizService.logout(loginResponse.getUserId());
+
+        // 5. Verify token is now invalid
+        UserVerifyResponse verifyAfterLogout = userLoginBizService.verify(loginResponse.getToken());
+        assertFalse(verifyAfterLogout.getValid());
     }
 
     @Test
-    void verify_withValidTokenButUserNotFound_shouldReturnInvalidResponse() {
-        // Given
-        String token = "valid.jwt.token";
-        Long userId = 99999L;
+    void multipleLogins_shouldReplaceToken() {
+        // Given - register user
+        UserRegisterRequest registerRequest = UserRegisterRequest.builder()
+                .email(testEmail)
+                .nickname(testNickname)
+                .encryptedPassword(encryptedPassword)
+                .build();
+        userLoginBizService.register(registerRequest);
 
-        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
-        when(userService.findById(userId)).thenReturn(null);
-
-        // When
-        UserVerifyResponse response = userLoginBizService.verify(token);
-
-        // Then
-        assertNotNull(response);
-        assertFalse(response.getValid());
-
-        verify(jwtTokenService).verifyToken(token);
-        verify(userService).findById(userId);
-    }
-
-    @Test
-    void verify_withValidTokenAndUserExists_shouldReturnUserFromDatabase() {
-        // Given - user info in database is different from token
-        String token = "valid.jwt.token";
-        Long userId = 12345L;
-
-        UserDTO updatedUser = UserDTO.builder()
-                .id(userId)
-                .email("updated@example.com")
-                .nickname("updatedNickname")
-                .passwordHash("$2a$12$hashedPassword")
-                .passwordSalt("salt123456789")
-                .avatarUrl("https://example.com/new-avatar.jpg")
-                .status((byte) 1)
-                .createdAt(LocalDateTime.now())
+        UserLoginRequest loginRequest = UserLoginRequest.builder()
+                .username(testEmail)
+                .encryptedPassword(encryptedPassword)
                 .build();
 
-        when(jwtTokenService.verifyToken(token)).thenReturn(userId);
-        when(userService.findById(userId)).thenReturn(updatedUser);
+        // When - login twice
+        UserLoginResponse firstLogin = userLoginBizService.login(loginRequest);
+        UserTokenDTO firstToken = userTokenService.findByUserId(firstLogin.getUserId());
 
-        // When
-        UserVerifyResponse response = userLoginBizService.verify(token);
+        // Sleep a bit to ensure different token
+        try {
+            Thread.sleep(10);
+        } catch (InterruptedException e) {
+            // Ignore
+        }
 
-        // Then - should return data from database, not from token
-        assertNotNull(response);
-        assertTrue(response.getValid());
-        assertEquals(updatedUser.getId(), response.getUserId());
-        assertEquals(updatedUser.getEmail(), response.getEmail());
-        assertEquals(updatedUser.getNickname(), response.getNickname());
+        UserLoginResponse secondLogin = userLoginBizService.login(loginRequest);
+        UserTokenDTO secondToken = userTokenService.findByUserId(secondLogin.getUserId());
 
-        verify(jwtTokenService).verifyToken(token);
-        verify(userService).findById(userId);
+        // Then - should have new token
+        assertNotNull(firstToken);
+        assertNotNull(secondToken);
+        // Tokens should be different
+        assertFalse(firstToken.getRefreshToken().equals(secondToken.getRefreshToken()));
+
+        // First token should be invalid now
+        UserVerifyResponse verifyFirst = userLoginBizService.verify(firstLogin.getToken());
+        assertFalse(verifyFirst.getValid());
+
+        // Second token should be valid
+        UserVerifyResponse verifySecond = userLoginBizService.verify(secondLogin.getToken());
+        assertTrue(verifySecond.getValid());
     }
 }

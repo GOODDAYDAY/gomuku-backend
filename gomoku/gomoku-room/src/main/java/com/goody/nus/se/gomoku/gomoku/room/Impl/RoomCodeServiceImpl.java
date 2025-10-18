@@ -3,7 +3,10 @@ package com.goody.nus.se.gomoku.gomoku.room.Impl;
 import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.gomoku.api.reponse.JoinRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.reponse.LeaveRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.request.CreateRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
+import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,6 +19,8 @@ import java.util.Random;
 public class RoomCodeServiceImpl implements RoomCodeService {
     @Autowired
     private RoomCodeDao roomCodeDao;
+
+    private static final int ROOM_TTL_AFTER_ONE_LEFT = 3;
 
     /**
      * create room code service
@@ -61,5 +66,39 @@ public class RoomCodeServiceImpl implements RoomCodeService {
 
         // room is full
         return new JoinRoomResponse("full", players);
+    }
+
+    /**
+     * leave room service
+     * @author LiYuanXing
+     */
+    @Override
+    public LeaveRoomResponse leaveRoom(LeaveRoomRequest request) {
+        String roomCode = request.getRoomCode();
+        String playerId = request.getPlayerId();
+
+        LeaveRoomResponse response = new LeaveRoomResponse();
+
+        if (!roomCodeDao.exists(roomCode)) {
+            response.setStatus("notFound");
+            response.setMessage("Room not found");
+            return response;
+        }
+
+        roomCodeDao.removePlayerFromRoom(roomCode, playerId);
+        List<String> remainingPlayers = roomCodeDao.getPlayersByRoom(roomCode);
+
+        if (remainingPlayers.isEmpty()) {
+            roomCodeDao.deleteRoom(roomCode);
+            response.setStatus("empty");
+            response.setMessage("Room deleted (no players left)");
+        } else {
+            // 房间还有一名玩家，设置短TTL
+            roomCodeDao.updateRoomTTL(roomCode, ROOM_TTL_AFTER_ONE_LEFT);
+            response.setStatus("success");
+            response.setMessage("Player left; room TTL shortened to 3 minutes");
+        }
+
+        return response;
     }
 }
