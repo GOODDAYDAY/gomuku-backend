@@ -1,7 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.matching.impl;
 
-import com.goody.nus.se.gomoku.gomoku.api.reponse.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
+import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.matching.service.MatchService;
 import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 import com.goody.nus.se.gomoku.redis.service.RedisService;
@@ -17,17 +17,17 @@ import java.util.concurrent.TimeUnit;
 public class MatchServiceImpl implements MatchService {
 
     @Autowired
-    private  RedisService redisService;
+    private RedisService redisService;
     @Autowired
-    private  RoomCodeDao roomCodeDao;
+    private RoomCodeDao roomCodeDao;
 
     private static final String CASUAL_QUEUE = "match:casual";
     private static final String RANKED_QUEUE = "match:ranked";
     private static final int ROOM_TTL_MINUTES = 3;
+
     @Override
-    public MatchResponse match(MatchRequest request) {
+    public MatchResponse match(MatchRequest request, String playerId) {
         String mode = request.getMode();
-        String playerId = request.getPlayerId();
 
         String queueKey = "casual".equalsIgnoreCase(mode) ? CASUAL_QUEUE : RANKED_QUEUE;
 

@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku.gomoku.api.reponse;
+package com.goody.nus.se.gomoku.gomoku.api.response;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;

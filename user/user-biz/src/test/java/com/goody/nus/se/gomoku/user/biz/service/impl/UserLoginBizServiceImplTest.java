@@ -1,13 +1,13 @@
 package com.goody.nus.se.gomoku.user.biz.service.impl;
 
 import com.goody.nus.se.gomoku.user.TestDbApplication;
-import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
-import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
-import com.goody.nus.se.gomoku.user.api.reponse.UserResetPasswordResponse;
-import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
+import com.goody.nus.se.gomoku.user.api.response.UserLoginResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserResetPasswordResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
 import com.goody.nus.se.gomoku.user.model.dto.UserTokenDTO;
