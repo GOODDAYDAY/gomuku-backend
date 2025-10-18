@@ -20,5 +20,5 @@ public interface RoomCodeService {
      * @param player2Id second player ID
      * @param roomType room type (0=casual, 1=ranked, 2=private)
      */
-    void saveRoomRecord(String roomCode, Long player1Id, Long player2Id, byte roomType);
+    Long saveRoomRecord(String roomCode, Long player1Id, Long player2Id, byte roomType);
 }

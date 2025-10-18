@@ -71,8 +71,9 @@ public class RoomCodeServiceImpl implements RoomCodeService {
             roomCodeDao.updateRoomTTL(request.getRoomCode(), 20);
 
             // Save room record to database when matched
+            Long roomId = null;
             if (updatedPlayers.size() == 2) {
-                saveRoomRecord(
+                roomId = saveRoomRecord(
                         request.getRoomCode(),
                         Long.parseLong(updatedPlayers.get(0)),
                         Long.parseLong(updatedPlayers.get(1)),
@@ -80,7 +81,7 @@ public class RoomCodeServiceImpl implements RoomCodeService {
                 );
             }
 
-            return new JoinRoomResponse("matched", updatedPlayers);
+            return new JoinRoomResponse(roomId, "matched", updatedPlayers);
         }
 
         // room is full
@@ -127,7 +128,7 @@ public class RoomCodeServiceImpl implements RoomCodeService {
      * @author LiYuanXing
      */
     @Override
-    public void saveRoomRecord(String roomCode, Long player1Id, Long player2Id, byte roomType) {
+    public Long saveRoomRecord(String roomCode, Long player1Id, Long player2Id, byte roomType) {
         GameRoomDTO gameRoomDTO = GameRoomDTO.builder()
                 .roomCode(roomCode)
                 .player1Id(player1Id)
@@ -135,6 +136,6 @@ public class RoomCodeServiceImpl implements RoomCodeService {
                 .type(roomType)
                 .status(RoomStatusEnum.MATCHED.getValue())
                 .build();
-        gameRoomService.save(gameRoomDTO);
+        return gameRoomService.save(gameRoomDTO);
     }
 }

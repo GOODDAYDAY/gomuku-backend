@@ -47,15 +47,16 @@ public class MatchBizServiceImpl implements IMatchBizService {
         Long player1Id = Long.parseLong(players.get(0));
         Long player2Id = Long.parseLong(players.get(1));
 
-        roomCodeService.saveRoomRecord(
+        Long roomId = roomCodeService.saveRoomRecord(
                 response.getRoomCode(),
                 player1Id,
                 player2Id,
                 roomType.getValue()
         );
+        response.setRoomId(roomId);
 
-        log.info("[MatchBiz] Saved room record: roomCode={}, player1={}, player2={}, type={}",
-                response.getRoomCode(), player1Id, player2Id, roomType.name());
+        log.info("[MatchBiz] Saved room record: roomId={}, roomCode={}, player1={}, player2={}, type={}",
+                roomId, response.getRoomCode(), player1Id, player2Id, roomType.name());
         return response;
     }
 }

@@ -12,4 +12,5 @@ public class MatchResponse {
     private String message;
     private String roomCode;
     private List<String> players;
+    private Long roomId;
 }
