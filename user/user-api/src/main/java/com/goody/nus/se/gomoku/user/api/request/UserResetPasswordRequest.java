@@ -24,4 +24,9 @@ public class UserResetPasswordRequest {
      */
     @NotBlank(message = "New password cannot be blank")
     private String encryptedNewPassword;
+
+    /**
+     * Verification code sent to user's email
+     */
+    private String verificationCode;
 }
