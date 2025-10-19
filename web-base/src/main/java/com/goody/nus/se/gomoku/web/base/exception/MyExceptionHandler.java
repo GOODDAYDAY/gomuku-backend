@@ -41,6 +41,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(NullPointerException.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<ApiResult<?>> npeException(NullPointerException e) {
         log.warn("NPE", e);
         ApiResult<?> result = ApiResult.failed(ErrorCodeEnum.UNKNOWN_ERROR);
@@ -82,6 +83,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<ApiResult<?>> unknownException(Exception e) {
         log.warn("Exception", e);
         ApiResult<?> result = ApiResult.failed(ErrorCodeEnum.UNKNOWN_ERROR);
@@ -97,6 +99,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(AsyncRequestTimeoutException.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<ApiResult<?>> asyncRequestTimeoutException(AsyncRequestTimeoutException e, HttpServletRequest request) {
         if (log.isInfoEnabled()) {
             log.info("Async request timeout: {}", request.getRequestURI());
@@ -112,6 +115,7 @@ public class MyExceptionHandler {
      * @return error response
      */
     @ExceptionHandler(BizException.class)
+    @ResponseStatus(HttpStatus.OK)
     public ApiResult<?> businessException(BizException e) {
         ErrorCodeEnum errorCode = e.getErrorCode();
         return ApiResult.failed(errorCode);
@@ -125,6 +129,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(RejectedExecutionException.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ApiResult<?> rejectedExecutionException(RejectedExecutionException e) {
         log.warn("Thread submission has been rejected, {}", e.getMessage());
         return ApiResult.failed(ErrorCodeEnum.UNKNOWN_ERROR);
