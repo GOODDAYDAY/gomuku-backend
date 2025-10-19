@@ -97,18 +97,18 @@ public class UserLoginController {
     }
 
     /**
-     * Reset user password
-     * Note: Token validation is already done on the frontend
+     * Reset user password (PUBLIC API - no authentication required)
+     * Supports two scenarios:
+     * 1. Forgot password: user provides email + verification code + new password
+     * 2. Change password: same flow but email can be auto-filled from frontend session
      *
-     * @param userId  user ID from X-USER-ID header
-     * @param request user reset password request
-     * @return user reset password response
+     * @param request user reset password request (contains email, verification code, new password)
+     * @return success response
      */
     @PostMapping("/reset-password")
-    public CompletionStage<ApiResult<Void>> resetPassword(@RequestHeader("X-USER-ID") Long userId,
-                                                          @Valid @RequestBody UserResetPasswordRequest request) {
+    public CompletionStage<ApiResult<Void>> resetPassword(@Valid @RequestBody UserResetPasswordRequest request) {
         return CompletableFuture.supplyAsync(() -> {
-            userLoginBizService.resetPassword(userId, request);
+            userLoginBizService.resetPassword(request);
             return ApiResult.success();
         }, bizThreadPool);
     }

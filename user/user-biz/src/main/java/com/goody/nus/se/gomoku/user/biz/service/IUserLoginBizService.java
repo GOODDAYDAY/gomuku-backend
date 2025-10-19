@@ -48,14 +48,15 @@ public interface IUserLoginBizService {
     UserVerifyResponse verify(String token);
 
     /**
-     * Reset user password
-     * Note: Token validation is already done on the frontend
+     * Reset user password (PUBLIC API - no authentication required)
+     * Supports two scenarios:
+     * 1. Forgot password: user provides email + verification code + new password
+     * 2. Change password: same flow but email can be auto-filled from session
      *
-     * @param userId  user ID from X-USER-ID header
-     * @param request user reset password request
+     * @param request user reset password request (contains email, verification code, new password)
      * @return user reset password response
      */
-    UserResetPasswordResponse resetPassword(Long userId, UserResetPasswordRequest request);
+    UserResetPasswordResponse resetPassword(UserResetPasswordRequest request);
 
     /**
      * User logout

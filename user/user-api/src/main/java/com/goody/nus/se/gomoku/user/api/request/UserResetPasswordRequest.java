@@ -8,10 +8,13 @@ import lombok.NoArgsConstructor;
 
 /**
  * User reset password request
- * Note: Token validation is already done on the frontend, userId comes from X-USER-ID header
+ * This is a PUBLIC API - no authentication required.
+ * Supports two scenarios:
+ * 1. Forgot password (user not logged in): manually input email
+ * 2. Change password (user logged in): email auto-filled from current session
  *
  * @author HaoTian
- * @version 1.0, 2025/10/15
+ * @version 1.0, 2025/10/19
  */
 @Data
 @AllArgsConstructor
@@ -20,13 +23,20 @@ import lombok.NoArgsConstructor;
 public class UserResetPasswordRequest {
 
     /**
+     * Email address (required for identifying the user)
+     */
+    @NotBlank(message = "Email cannot be blank")
+    private String email;
+
+    /**
      * New password (RSA encrypted from client)
      */
     @NotBlank(message = "New password cannot be blank")
     private String encryptedNewPassword;
 
     /**
-     * Verification code sent to user's email
+     * Verification code sent to user's email (required for security)
      */
+    @NotBlank(message = "Verification code cannot be blank")
     private String verificationCode;
 }

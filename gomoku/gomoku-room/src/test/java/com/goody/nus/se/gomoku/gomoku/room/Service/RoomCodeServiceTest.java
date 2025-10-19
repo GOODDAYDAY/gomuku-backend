@@ -67,7 +67,7 @@ public class RoomCodeServiceTest {
         request.setRoomCode("999999");
         String requestPlayerId = "userX";
         JoinRoomResponse response = roomCodeService.joinRoom(request, requestPlayerId);
-        assertThat(response.getStatus()).isEqualTo("notFound");
+        assertThat(response.getStatus()).isEqualTo("Not Found");
         assertThat(response.getPlayers()).isNull();
     }
 
@@ -93,15 +93,15 @@ public class RoomCodeServiceTest {
         String roomCode = roomCodeService.createRoom();
         JoinRoomRequest joinRequest = new JoinRoomRequest();
         joinRequest.setRoomCode(roomCode);
-        String requestPlayerId = "userA";
+        String requestPlayerId = "1000";
         roomCodeService.joinRoom(joinRequest, requestPlayerId);
 
         JoinRoomRequest request = new JoinRoomRequest();
         request.setRoomCode(roomCode);
-        String requestPlayerIdB = "userB";
+        String requestPlayerIdB = "1001";
         JoinRoomResponse response = roomCodeService.joinRoom(request, requestPlayerIdB);
         assertThat(response.getStatus()).isEqualTo("matched");
-        assertThat(response.getPlayers()).containsExactlyInAnyOrder("userA", "userB");
+        assertThat(response.getPlayers()).containsExactlyInAnyOrder("1000", "1001");
     }
 
     /**
@@ -112,10 +112,10 @@ public class RoomCodeServiceTest {
         String roomCode = roomCodeService.createRoom();
         JoinRoomRequest joinRequestOne = new JoinRoomRequest();
         joinRequestOne.setRoomCode(roomCode);
-        String requestPlayerIdA = "userA";
+        String requestPlayerIdA = "1000";
         JoinRoomRequest joinRequestTwo = new JoinRoomRequest();
         joinRequestTwo.setRoomCode(roomCode);
-        String requestPlayerIdB = "userB";
+        String requestPlayerIdB = "1001";
         roomCodeService.joinRoom(joinRequestOne, requestPlayerIdA);
         roomCodeService.joinRoom(joinRequestTwo, requestPlayerIdB);
 
@@ -124,7 +124,7 @@ public class RoomCodeServiceTest {
         String requestPlayerIdC = "userC";
         JoinRoomResponse response = roomCodeService.joinRoom(request, requestPlayerIdC);
         assertThat(response.getStatus()).isEqualTo("full");
-        assertThat(response.getPlayers()).containsExactlyInAnyOrder("userA", "userB");
+        assertThat(response.getPlayers()).containsExactlyInAnyOrder("1000", "1001");
     }
 
     /**
@@ -133,11 +133,11 @@ public class RoomCodeServiceTest {
     @Test
     void testLeaveRoomAndDeleteWhenEmpty() {
         String roomCode = roomCodeService.createRoom();
-        String requestPlayerId = "userA";
+        String requestPlayerId = "1000";
         roomCodeService.joinRoom(new JoinRoomRequest(roomCode), requestPlayerId);
         LeaveRoomRequest leaveRequest = new LeaveRoomRequest();
         leaveRequest.setRoomCode(roomCode);
-        roomCodeService.leaveRoom(leaveRequest, "userA");
+        roomCodeService.leaveRoom(leaveRequest, "1000");
 
         assertThat(redisService.exists("room:" + roomCode)).isFalse();
     }
