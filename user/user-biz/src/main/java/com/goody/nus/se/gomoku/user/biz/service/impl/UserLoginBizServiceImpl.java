@@ -60,8 +60,7 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     @ValueCheckers(checkers = {
-            @ValueCheckers.ValueChecker(method = "validateEmailUniqueness", keys = "#request.email", handler = UserValidationBizServiceImpl.class),
-            @ValueCheckers.ValueChecker(method = "validateNicknameUniqueness", keys = "#request.nickname", handler = UserValidationBizServiceImpl.class)
+            @ValueCheckers.ValueChecker(method = "validateEmailUniqueness", keys = "#request.email", handler = UserValidationBizServiceImpl.class)
     })
     public UserRegisterResponse register(UserRegisterRequest request) {
         log.info("User registration started: email={}, nickname={}", request.getEmail(), request.getNickname());

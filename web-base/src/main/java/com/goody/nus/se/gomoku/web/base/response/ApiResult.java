@@ -35,14 +35,10 @@ public class ApiResult<T> implements Serializable {
     }
 
     public static <T> ApiResult<T> failed(ErrorCodeEnum errorCode) {
-        return new ApiResult<>(true, errorCode.getErrorCode(), null, errorCode.name());
+        return new ApiResult<>(false, errorCode.getErrorCode(), null, errorCode.name());
     }
 
     public static <T> ApiResult<T> failed(int errorCode, String errorMsg) {
         return new ApiResult<>(false, errorCode, null, errorMsg);
-    }
-
-    public static <T> ApiResult<T> failed(int errorCode, T data, String errorMsg) {
-        return new ApiResult<>(false, errorCode, data, errorMsg);
     }
 }
