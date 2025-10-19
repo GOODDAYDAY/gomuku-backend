@@ -312,12 +312,11 @@ class UserLoginBizServiceImplTest {
         String newPlainPassword = "NewPassword456!";
         String newEncryptedPassword = RsaCryptoUtil.encrypt(newPlainPassword);
         UserResetPasswordRequest resetRequest = UserResetPasswordRequest.builder()
+                .email(testEmail)  // Email is now required in the request
                 .encryptedNewPassword(newEncryptedPassword)
+                .verificationCode("123456")  // Verification code is required (will be skipped in test due to verify-switch-off=true)
                 .build();
-        UserResetPasswordResponse resetResponse = userLoginBizService.resetPassword(
-                loginResponse.getUserId(),
-                resetRequest
-        );
+        UserResetPasswordResponse resetResponse = userLoginBizService.resetPassword(resetRequest);
 
         // Then
         assertNotNull(resetResponse);
