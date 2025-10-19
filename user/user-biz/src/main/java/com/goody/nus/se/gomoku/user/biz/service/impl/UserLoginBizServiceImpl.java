@@ -287,59 +287,59 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public UserResetPasswordResponse resetPassword(Long userId, UserResetPasswordRequest request) {
-        log.info("Password reset started for userId={}", userId);
+    public UserResetPasswordResponse resetPassword(UserResetPasswordRequest request) {
+        log.info("Password reset started for email={}", request.getEmail());
 
-        // 1. Query user from database
-        UserDTO user = userService.findById(userId);
+        // 1. Query user by email
+        UserDTO user = userService.findByEmail(request.getEmail());
         if (user == null) {
-            log.error("User not found for userId={}", userId);
+            log.error("User not found for email={}", request.getEmail());
             throw new BizException(USER_USER_NOT_FOUND);
         }
 
-        // 1.1 Verify email code
-        if (emailService.verifyCode(user.getEmail(), request.getVerificationCode())) {
-            log.info("Email verification succeeded for email={}", user.getEmail());
+        // 2. Verify email verification code
+        if (emailService.verifyCode(request.getEmail(), request.getVerificationCode())) {
+            log.info("Email verification succeeded for email={}", request.getEmail());
         } else {
-            log.warn("Email verification failed for email={}", user.getEmail());
+            log.warn("Email verification failed for email={}", request.getEmail());
             throw new BizException(USER_INVALID_VERIFICATION_CODE);
         }
 
-        // 2. Decrypt new password from RSA encryption
+        // 3. Decrypt new password from RSA encryption
         String plainNewPassword;
         try {
             plainNewPassword = passwordHashService.decryptPassword(request.getEncryptedNewPassword());
         } catch (Exception e) {
-            log.warn("Failed to decrypt new password for userId={}", userId);
+            log.warn("Failed to decrypt new password for email={}", request.getEmail());
             throw new BizException(USER_INVALID_PASSWORD);
         }
 
-        // 3. Generate new salt
+        // 4. Generate new salt
         String newSalt = passwordHashService.generateSalt();
 
-        // 4. Hash new password with new salt
+        // 5. Hash new password with new salt
         String newPasswordHash = passwordHashService.hashPassword(plainNewPassword, newSalt);
 
-        // 5. Update user password
+        // 6. Update user password
         UserDTO updateDTO = UserDTO.builder()
-                .id(userId)
+                .id(user.getId())
                 .passwordHash(newPasswordHash)
                 .passwordSalt(newSalt)
                 .build();
 
         int result = userService.update(updateDTO);
         if (result == 0) {
-            log.error("Failed to update password for userId={}", userId);
+            log.error("Failed to update password for email={}", request.getEmail());
             throw new BizException(USER_FAILED_TO_SAVE_USER);
         }
 
-        log.info("Password reset completed successfully for userId={}", userId);
+        log.info("Password reset completed successfully for userId={}, email={}", user.getId(), user.getEmail());
 
-        // 6. Delete user token to force re-login
-        userTokenService.deleteByUserId(userId);
-        log.debug("User token deleted for userId={}, user must re-login", userId);
+        // 7. Delete user token to force re-login
+        userTokenService.deleteByUserId(user.getId());
+        log.debug("User token deleted for userId={}, user must re-login", user.getId());
 
-        // 7. Build response
+        // 8. Build response
         return UserResetPasswordResponse.builder()
                 .email(user.getEmail())
                 .message("Password reset successfully")
