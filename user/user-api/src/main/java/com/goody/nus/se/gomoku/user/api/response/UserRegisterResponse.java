@@ -58,4 +58,9 @@ public class UserRegisterResponse {
      * Creation time
      */
     private LocalDateTime createdAt;
+
+    /**
+     * JWT authentication token (for auto-login after registration)
+     */
+    private String token;
 }

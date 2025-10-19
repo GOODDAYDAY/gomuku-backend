@@ -117,7 +117,25 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
         }
 
         log.info("User registration completed successfully: userId={}, email={}", savedUser.getId(), savedUser.getEmail());
-        // 7. Build response
+
+        // 7. Generate refresh token and JWT token (auto-login after registration)
+        String refreshToken = UUID.randomUUID().toString();
+        UserTokenDTO userToken = UserTokenDTO.builder()
+                .userId(savedUser.getId())
+                .refreshToken(refreshToken)
+                .expiresAt(java.time.LocalDateTime.now().plusDays(7)) // 7 days expiration
+                .build();
+
+        int tokenSaved = userTokenService.saveOrUpdate(userToken);
+        if (tokenSaved == 0) {
+            log.warn("Failed to save user token for userId={}", savedUser.getId());
+            throw new BizException(USER_FAILED_TO_SAVE_USER);
+        }
+
+        // 8. Generate JWT token with refresh token
+        String token = jwtTokenService.generateToken(savedUser.getId(), savedUser.getEmail(), savedUser.getNickname(), refreshToken);
+
+        // 9. Build response with token
         return UserRegisterResponse.builder()
                 .userId(savedUser.getId())
                 .email(savedUser.getEmail())
@@ -127,6 +145,7 @@ public class UserLoginBizServiceImpl implements IUserLoginBizService {
                 .gender(savedUser.getGender())
                 .status(savedUser.getStatus())
                 .createdAt(savedUser.getCreatedAt())
+                .token(token)
                 .build();
     }
 
