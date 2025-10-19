@@ -31,6 +31,13 @@ spring:
               filters:
                 - StripPrefix=0
 
+            - id: user-send-email-code
+              uri: http://user-service:8081
+              predicates:
+                - Path=/api/user/verify/send-email/send
+              filters:
+                - StripPrefix=0
+
             # User protected routes
             - id: user-service
               uri: http://user-service:8081
