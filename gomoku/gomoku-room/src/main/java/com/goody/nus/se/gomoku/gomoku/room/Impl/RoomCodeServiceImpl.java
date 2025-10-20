@@ -59,6 +59,19 @@ public class RoomCodeServiceImpl implements RoomCodeService {
         }
         List<String> players = roomCodeDao.getPlayersByRoom(request.getRoomCode());
 
+        // Check if player is already in the room (deduplication for idempotency)
+        if (players != null && players.contains(playerId)) {
+            // Player is already in the room, return appropriate status
+            if (players.size() == 1) {
+                return new JoinRoomResponse("waiting", null);
+            } else if (players.size() == 2) {
+                // Room is already matched, return matched status
+                Long roomId = null;
+                // Try to fetch existing room record from database if needed
+                return new JoinRoomResponse(roomId, "matched", players);
+            }
+        }
+
         if (players == null || players.isEmpty()) {
             roomCodeDao.addPlayerToRoom(request.getRoomCode(), playerId);
             roomCodeDao.updateRoomTTL(request.getRoomCode(), 3);
