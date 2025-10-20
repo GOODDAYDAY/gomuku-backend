@@ -4,7 +4,7 @@ import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.enums.RoomTypeEnum;
 import com.goody.nus.se.gomoku.gomoku.matching.service.IMatchBizService;
-import com.goody.nus.se.gomoku.gomoku.matching.service.MatchService;
+import com.goody.nus.se.gomoku.gomoku.matching.service.IMatchService;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,7 @@ import java.util.List;
 public class MatchBizServiceImpl implements IMatchBizService {
 
     @Autowired
-    private MatchService matchService;
+    private IMatchService matchService;
 
     @Autowired
     private RoomCodeService roomCodeService;
