@@ -6,11 +6,12 @@ import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerLevelRuleMappe
 import com.goody.nus.se.gomoku.ranking.model.dto.LevelRuleDTO;
 import com.goody.nus.se.gomoku.ranking.model.entity.LevelRule;
 import com.goody.nus.se.gomoku.ranking.service.interfaces.ILevelRuleService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 /**
  * Service implementation for LevelRule
@@ -27,13 +28,13 @@ public class LevelRuleServiceImpl implements ILevelRuleService {
     @Override
     public Long save(LevelRuleDTO dto) {
         if (dto == null) {
-                return null;
+            return null;
         }
-        
+
         if (dto.getId() == null) {
-                dto.setId(UidGeneratorUtil.generateUid());
+            dto.setId(UidGeneratorUtil.generateUid());
         }
-        
+
         LevelRule entity = dto.toEntity();
         int result = levelRuleMapper.insertSelective(entity);
         return result > 0 ? entity.getId() : null;
@@ -42,33 +43,38 @@ public class LevelRuleServiceImpl implements ILevelRuleService {
     @Override
     public int saveBatch(List<LevelRuleDTO> dtoList) {
         if (dtoList == null || dtoList.isEmpty()) {
-                return 0;
+            return 0;
         }
-        
+
         List<LevelRule> entityList = dtoList.stream()
                 .filter(dto -> dto != null)
                 .peek(dto -> {
-                        if (dto.getId() == null) {
-                                dto.setId(UidGeneratorUtil.generateUid());
-                            }
+                    if (dto.getId() == null) {
+                        dto.setId(UidGeneratorUtil.generateUid());
+                    }
+                    if (dto.getCreatedTime() == null) {
+                        dto.setCreatedTime(LocalDateTime.now());
+                    }
+                    if (dto.getUpdatedTime() == null) {
+                        dto.setUpdatedTime(LocalDateTime.now());
+                    }
+                })
+                .map(LevelRuleDTO::toEntity)
+                .collect(Collectors.toList());
 
-                                })
-                                .map(LevelRuleDTO::toEntity)
-                                .collect(Collectors.toList());
-                        
-                        if (entityList.isEmpty()) {
-                                return 0;
-                        }
-                        
-                        return levelRuleMapper.insertMultiple(entityList);
+        if (entityList.isEmpty()) {
+            return 0;
+        }
+
+        return levelRuleMapper.insertMultiple(entityList);
     }
 
     @Override
     public int update(LevelRuleDTO dto) {
         if (dto == null) {
-                return 0;
+            return 0;
         }
-        
+
         LevelRule entity = dto.toEntity();
         return levelRuleMapper.updateByPrimaryKeySelective(entity);
     }
@@ -76,18 +82,18 @@ public class LevelRuleServiceImpl implements ILevelRuleService {
     @Override
     public int deleteById(Long id) {
         if (id == null) {
-                return 0;
+            return 0;
         }
-        
+
         return levelRuleMapper.deleteByPrimaryKey(id);
     }
 
     @Override
     public LevelRuleDTO findById(Long id) {
         if (id == null) {
-                return null;
+            return null;
         }
-        
+
         LevelRule entity = levelRuleMapper.selectByPrimaryKey(id).orElse(null);
         return entity != null ? LevelRuleDTO.fromEntity(entity) : null;
     }

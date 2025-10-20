@@ -27,7 +27,7 @@ build:
     - mvn -v
     - echo "=== Starting Build ==="
     # Execute full build lifecycle
-    - mvn clean package
+    - mvn clean test package
     # Verify Docker installation
     - docker compose -f docker-compose-test.yml build --no-cache --push
   after_script:
@@ -37,8 +37,7 @@ build:
     - du -ch gomoku/gomoku-controller/target/gomoku-controller.jar
   only:
     # Trigger only on develop branch changes
-    - develop
-    - feature/other/docker-swarm-cicd
+    - test
 
 # ------------------------------
 # 3. Docker Test Stage
@@ -51,9 +50,8 @@ deploy-test:
     - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
     - echo "=== Deploying to Test Environment ==="
     # Deploy using docker-compose for testing
-    - docker stack deploy -c docker-swarm-deploy.yml gomoku-stack
+    - docker stack deploy -c docker-swarm-deploy-test.yml gomoku-stack-test
   only:
     # Trigger only on develop branch changes
-    - develop
-    - feature/other/docker-swarm-cicd
+    - test
 

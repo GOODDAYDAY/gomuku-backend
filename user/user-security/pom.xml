@@ -18,9 +18,10 @@
   </properties>
 
   <dependencies>
+    <!-- Only need BCrypt for password hashing, not full Spring Security -->
     <dependency>
-      <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-security</artifactId>
+      <groupId>org.springframework.security</groupId>
+      <artifactId>spring-security-crypto</artifactId>
     </dependency>
     <dependency>
       <groupId>io.jsonwebtoken</groupId>
@@ -33,6 +34,19 @@
     <dependency>
       <groupId>io.jsonwebtoken</groupId>
       <artifactId>jjwt-jackson</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.mybatis.spring.boot</groupId>
+      <artifactId>mybatis-spring-boot-starter-test</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.sendgrid</groupId>
+      <artifactId>sendgrid-java</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>redis-client</artifactId>
+      <version>${revision}</version>
     </dependency>
   </dependencies>
 

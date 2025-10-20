@@ -33,7 +33,7 @@
 
     <!-- ssh -L 3306:localhost:3306 root@206.189.147.173 -N -->
     <jdbcConnection driverClass="com.mysql.cj.jdbc.Driver"
-                    connectionURL="jdbc:mysql://db-mysql-sgp1-10609-do-user-25639256-0.f.db.ondigitalocean.com:25060/user?allowPublicKeyRetrieval=true"
+                    connectionURL="jdbc:mysql://db-mysql-sgp1-10609-do-user-25639256-0.f.db.ondigitalocean.com:25060/test_user?allowPublicKeyRetrieval=true"
                     userId="doadmin"
                     password="AVNS_pD7RPxC_0oNKGVW5g9J">
       <property name="useSSL" value="false" />
@@ -63,7 +63,11 @@
       <property name="enableSubPackages" value="true" />
     </javaClientGenerator>
 
-    <table schema="gomoku" tableName="user">
+    <!--    <table schema="gomoku" tableName="user">-->
+    <!--      <property name="useActualColumnNames" value="false"/>-->
+    <!--    </table>-->
+
+    <table schema="gomoku" tableName="user_token">
       <property name="useActualColumnNames" value="false"/>
     </table>
 

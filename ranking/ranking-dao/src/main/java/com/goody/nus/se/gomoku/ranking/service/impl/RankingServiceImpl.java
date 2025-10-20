@@ -6,11 +6,12 @@ import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerRankingMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.RankingDTO;
 import com.goody.nus.se.gomoku.ranking.model.entity.Ranking;
 import com.goody.nus.se.gomoku.ranking.service.interfaces.IRankingService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 /**
  * Service implementation for Ranking
@@ -27,13 +28,13 @@ public class RankingServiceImpl implements IRankingService {
     @Override
     public Long save(RankingDTO dto) {
         if (dto == null) {
-                return null;
+            return null;
         }
-        
+
         if (dto.getId() == null) {
-                dto.setId(UidGeneratorUtil.generateUid());
+            dto.setId(UidGeneratorUtil.generateUid());
         }
-        
+
         Ranking entity = dto.toEntity();
         int result = rankingMapper.insertSelective(entity);
         return result > 0 ? entity.getId() : null;
@@ -42,32 +43,38 @@ public class RankingServiceImpl implements IRankingService {
     @Override
     public int saveBatch(List<RankingDTO> dtoList) {
         if (dtoList == null || dtoList.isEmpty()) {
-                return 0;
+            return 0;
         }
-        
+
         List<Ranking> entityList = dtoList.stream()
                 .filter(dto -> dto != null)
                 .peek(dto -> {
-                        if (dto.getId() == null) {
-                                dto.setId(UidGeneratorUtil.generateUid());
-                            }
-                                })
-                                .map(RankingDTO::toEntity)
-                                .collect(Collectors.toList());
-                        
-                        if (entityList.isEmpty()) {
-                                return 0;
-                        }
-                        
-                        return rankingMapper.insertMultiple(entityList);
+                    if (dto.getId() == null) {
+                        dto.setId(UidGeneratorUtil.generateUid());
+                    }
+                    if (dto.getCreatedTime() == null) {
+                        dto.setCreatedTime(LocalDateTime.now());
+                    }
+                    if (dto.getUpdatedTime() == null) {
+                        dto.setUpdatedTime(LocalDateTime.now());
+                    }
+                })
+                .map(RankingDTO::toEntity)
+                .collect(Collectors.toList());
+
+        if (entityList.isEmpty()) {
+            return 0;
+        }
+
+        return rankingMapper.insertMultiple(entityList);
     }
 
     @Override
     public int update(RankingDTO dto) {
         if (dto == null) {
-                return 0;
+            return 0;
         }
-        
+
         Ranking entity = dto.toEntity();
         return rankingMapper.updateByPrimaryKeySelective(entity);
     }
@@ -75,18 +82,18 @@ public class RankingServiceImpl implements IRankingService {
     @Override
     public int deleteById(Long id) {
         if (id == null) {
-                return 0;
+            return 0;
         }
-        
+
         return rankingMapper.deleteByPrimaryKey(id);
     }
 
     @Override
     public RankingDTO findById(Long id) {
         if (id == null) {
-                return null;
+            return null;
         }
-        
+
         Ranking entity = rankingMapper.selectByPrimaryKey(id).orElse(null);
         return entity != null ? RankingDTO.fromEntity(entity) : null;
     }

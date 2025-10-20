@@ -6,11 +6,12 @@ import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerScoreMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.ScoreDTO;
 import com.goody.nus.se.gomoku.ranking.model.entity.Score;
 import com.goody.nus.se.gomoku.ranking.service.interfaces.IScoreService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
 
 /**
  * Service implementation for Score
@@ -27,13 +28,13 @@ public class ScoreServiceImpl implements IScoreService {
     @Override
     public Long save(ScoreDTO dto) {
         if (dto == null) {
-                return null;
+            return null;
         }
-        
+
         if (dto.getId() == null) {
-                dto.setId(UidGeneratorUtil.generateUid());
+            dto.setId(UidGeneratorUtil.generateUid());
         }
-        
+
         Score entity = dto.toEntity();
         int result = scoreMapper.insertSelective(entity);
         return result > 0 ? entity.getId() : null;
@@ -42,33 +43,38 @@ public class ScoreServiceImpl implements IScoreService {
     @Override
     public int saveBatch(List<ScoreDTO> dtoList) {
         if (dtoList == null || dtoList.isEmpty()) {
-                return 0;
+            return 0;
         }
-        
+
         List<Score> entityList = dtoList.stream()
                 .filter(dto -> dto != null)
                 .peek(dto -> {
-                        if (dto.getId() == null) {
-                                dto.setId(UidGeneratorUtil.generateUid());
-                            }
+                    if (dto.getId() == null) {
+                        dto.setId(UidGeneratorUtil.generateUid());
+                    }
+                    if (dto.getCreatedTime() == null) {
+                        dto.setCreatedTime(LocalDateTime.now());
+                    }
+                    if (dto.getUpdatedTime() == null) {
+                        dto.setUpdatedTime(LocalDateTime.now());
+                    }
+                })
+                .map(ScoreDTO::toEntity)
+                .collect(Collectors.toList());
 
-                                })
-                                .map(ScoreDTO::toEntity)
-                                .collect(Collectors.toList());
-                        
-                        if (entityList.isEmpty()) {
-                                return 0;
-                        }
-                        
-                        return scoreMapper.insertMultiple(entityList);
+        if (entityList.isEmpty()) {
+            return 0;
+        }
+
+        return scoreMapper.insertMultiple(entityList);
     }
 
     @Override
     public int update(ScoreDTO dto) {
         if (dto == null) {
-                return 0;
+            return 0;
         }
-        
+
         Score entity = dto.toEntity();
         return scoreMapper.updateByPrimaryKeySelective(entity);
     }
@@ -76,18 +82,18 @@ public class ScoreServiceImpl implements IScoreService {
     @Override
     public int deleteById(Long id) {
         if (id == null) {
-                return 0;
+            return 0;
         }
-        
+
         return scoreMapper.deleteByPrimaryKey(id);
     }
 
     @Override
     public ScoreDTO findById(Long id) {
         if (id == null) {
-                return null;
+            return null;
         }
-        
+
         Score entity = scoreMapper.selectByPrimaryKey(id).orElse(null);
         return entity != null ? ScoreDTO.fromEntity(entity) : null;
     }

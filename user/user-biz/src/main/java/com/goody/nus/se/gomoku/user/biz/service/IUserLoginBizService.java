@@ -1,10 +1,12 @@
 package com.goody.nus.se.gomoku.user.biz.service;
 
-import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
-import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
-import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
+import com.goody.nus.se.gomoku.user.api.response.UserLoginResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserResetPasswordResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserVerifyResponse;
 
 /**
  * user login biz service
@@ -44,4 +46,23 @@ public interface IUserLoginBizService {
      * @return user verify response with user info
      */
     UserVerifyResponse verify(String token);
+
+    /**
+     * Reset user password (PUBLIC API - no authentication required)
+     * Supports two scenarios:
+     * 1. Forgot password: user provides email + verification code + new password
+     * 2. Change password: same flow but email can be auto-filled from session
+     *
+     * @param request user reset password request (contains email, verification code, new password)
+     * @return user reset password response
+     */
+    UserResetPasswordResponse resetPassword(UserResetPasswordRequest request);
+
+    /**
+     * User logout
+     * Invalidate user token to force re-login
+     *
+     * @param userId user ID
+     */
+    void logout(Long userId);
 }

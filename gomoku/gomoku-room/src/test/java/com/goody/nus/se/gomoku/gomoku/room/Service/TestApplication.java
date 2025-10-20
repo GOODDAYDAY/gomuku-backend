@@ -8,7 +8,7 @@ import org.springframework.context.annotation.ComponentScan;
  * run application for testing
  *
  * @author Goody
- * @version 1.0, 2022/5/6
+ * @version 1.0, 2025/10/13
  * @since 1.0.0
  */
 @SpringBootApplication

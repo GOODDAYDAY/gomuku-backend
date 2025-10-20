@@ -7,4 +7,7 @@ public interface RoomCodeDao {
      boolean exists(String roomCode);
      List<String> getPlayersByRoom(String roomCode);
      void addPlayerToRoom(String roomCode, String playerId);
+     void updateRoomTTL(String roomCode, int ttlMinutes);
+     void removePlayerFromRoom(String roomCode, String playerId);
+     void deleteRoom(String roomCode);
 }

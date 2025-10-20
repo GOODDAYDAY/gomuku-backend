@@ -360,9 +360,9 @@ class RedisServiceTest {
         boolean locked = redisService.tryLock(lockKey, 100, 1000, TimeUnit.MILLISECONDS);
         assertTrue(locked);
 
-        // Try to lock again, should fail
+        // Try to lock again, should true, reentry lock is supported
         boolean lockedAgain = redisService.tryLock(lockKey, 100, 1000, TimeUnit.MILLISECONDS);
-        assertFalse(lockedAgain);
+        assertTrue(lockedAgain);
 
         // Unlock and try again
         redisService.unlock(lockKey);

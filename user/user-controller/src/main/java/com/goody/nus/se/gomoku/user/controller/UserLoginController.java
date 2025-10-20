@@ -1,10 +1,11 @@
 package com.goody.nus.se.gomoku.user.controller;
 
-import com.goody.nus.se.gomoku.user.api.reponse.UserLoginResponse;
-import com.goody.nus.se.gomoku.user.api.reponse.UserRegisterResponse;
-import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.api.request.UserLoginRequest;
 import com.goody.nus.se.gomoku.user.api.request.UserRegisterRequest;
+import com.goody.nus.se.gomoku.user.api.request.UserResetPasswordRequest;
+import com.goody.nus.se.gomoku.user.api.response.UserLoginResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserRegisterResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserVerifyResponse;
 import com.goody.nus.se.gomoku.user.biz.service.IUserLoginBizService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import jakarta.validation.Valid;
@@ -30,7 +31,7 @@ import java.util.concurrent.Executor;
  * @since 1.0.0
  */
 @RestController
-@RequestMapping("/api/user")
+@RequestMapping
 @RequiredArgsConstructor
 public class UserLoginController {
 
@@ -92,6 +93,38 @@ public class UserLoginController {
         return CompletableFuture.supplyAsync(() -> {
             final UserVerifyResponse response = userLoginBizService.verify(authorization);
             return ApiResult.success(response);
+        }, bizThreadPool);
+    }
+
+    /**
+     * Reset user password (PUBLIC API - no authentication required)
+     * Supports two scenarios:
+     * 1. Forgot password: user provides email + verification code + new password
+     * 2. Change password: same flow but email can be auto-filled from frontend session
+     *
+     * @param request user reset password request (contains email, verification code, new password)
+     * @return success response
+     */
+    @PostMapping("/reset-password")
+    public CompletionStage<ApiResult<Void>> resetPassword(@Valid @RequestBody UserResetPasswordRequest request) {
+        return CompletableFuture.supplyAsync(() -> {
+            userLoginBizService.resetPassword(request);
+            return ApiResult.success();
+        }, bizThreadPool);
+    }
+
+    /**
+     * User logout
+     * Invalidate user token to force re-login
+     *
+     * @param userId user ID from X-USER-ID header
+     * @return success response
+     */
+    @PostMapping("/logout")
+    public CompletionStage<ApiResult<Void>> logout(@RequestHeader("X-USER-ID") Long userId) {
+        return CompletableFuture.supplyAsync(() -> {
+            userLoginBizService.logout(userId);
+            return ApiResult.success();
         }, bizThreadPool);
     }
 }

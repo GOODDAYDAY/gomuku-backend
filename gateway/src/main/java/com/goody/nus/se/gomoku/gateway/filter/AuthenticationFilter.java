@@ -1,6 +1,6 @@
 package com.goody.nus.se.gomoku.gateway.filter;
 
-import com.goody.nus.se.gomoku.user.api.reponse.UserVerifyResponse;
+import com.goody.nus.se.gomoku.user.api.response.UserVerifyResponse;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;

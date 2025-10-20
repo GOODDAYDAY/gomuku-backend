@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.concurrent.RejectedExecutionException;
 import java.util.stream.Collectors;
@@ -40,6 +41,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(NullPointerException.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<ApiResult<?>> npeException(NullPointerException e) {
         log.warn("NPE", e);
         ApiResult<?> result = ApiResult.failed(ErrorCodeEnum.UNKNOWN_ERROR);
@@ -60,6 +62,20 @@ public class MyExceptionHandler {
     }
 
     /**
+     * Handle resource not found exception
+     *
+     * @param e NoResourceFoundException
+     * @return error response
+     */
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ApiResult<?> noResourceFoundException(NoResourceFoundException e) {
+        log.debug("Resource not found: {}", e.getResourcePath());
+        String errorMsg = "Path not found: " + e.getResourcePath();
+        return ApiResult.failed(ErrorCodeEnum.BAD_REQUEST.getErrorCode(), errorMsg);
+    }
+
+    /**
      * Handle unknown exception
      *
      * @param e Exception
@@ -67,6 +83,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(Exception.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<ApiResult<?>> unknownException(Exception e) {
         log.warn("Exception", e);
         ApiResult<?> result = ApiResult.failed(ErrorCodeEnum.UNKNOWN_ERROR);
@@ -82,6 +99,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(AsyncRequestTimeoutException.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ResponseEntity<ApiResult<?>> asyncRequestTimeoutException(AsyncRequestTimeoutException e, HttpServletRequest request) {
         if (log.isInfoEnabled()) {
             log.info("Async request timeout: {}", request.getRequestURI());
@@ -97,6 +115,7 @@ public class MyExceptionHandler {
      * @return error response
      */
     @ExceptionHandler(BizException.class)
+    @ResponseStatus(HttpStatus.OK)
     public ApiResult<?> businessException(BizException e) {
         ErrorCodeEnum errorCode = e.getErrorCode();
         return ApiResult.failed(errorCode);
@@ -110,6 +129,7 @@ public class MyExceptionHandler {
      */
     @ExceptionHandler(RejectedExecutionException.class)
     @ResponseBody
+    @ResponseStatus(HttpStatus.OK)
     public ApiResult<?> rejectedExecutionException(RejectedExecutionException e) {
         log.warn("Thread submission has been rejected, {}", e.getMessage());
         return ApiResult.failed(ErrorCodeEnum.UNKNOWN_ERROR);
