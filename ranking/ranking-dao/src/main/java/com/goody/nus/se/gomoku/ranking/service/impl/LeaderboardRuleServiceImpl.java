@@ -51,12 +51,6 @@ public class LeaderboardRuleServiceImpl implements ILeaderboardRuleService {
                         if (dto.getId() == null) {
                                 dto.setId(UidGeneratorUtil.generateUid());
                             }
-                            if (dto.getCreatedAt() == null) {
-                                    dto.setCreatedAt(LocalDateTime.now());
-                                }
-                                if (dto.getUpdatedAt() == null) {
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
                                 })
                                 .map(LeaderboardRuleDTO::toEntity)
                                 .collect(Collectors.toList());

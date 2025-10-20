@@ -51,12 +51,6 @@ public class ScoreRuleServiceImpl implements IScoreRuleService {
                         if (dto.getId() == null) {
                                 dto.setId(UidGeneratorUtil.generateUid());
                             }
-                            if (dto.getCreatedAt() == null) {
-                                    dto.setCreatedAt(LocalDateTime.now());
-                                }
-                                if (dto.getUpdatedAt() == null) {
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
                                 })
                                 .map(ScoreRuleDTO::toEntity)
                                 .collect(Collectors.toList());

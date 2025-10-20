@@ -51,12 +51,7 @@ public class ScoreServiceImpl implements IScoreService {
                         if (dto.getId() == null) {
                                 dto.setId(UidGeneratorUtil.generateUid());
                             }
-                            if (dto.getCreatedAt() == null) {
-                                    dto.setCreatedAt(LocalDateTime.now());
-                                }
-                                if (dto.getUpdatedAt() == null) {
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
+
                                 })
                                 .map(ScoreDTO::toEntity)
                                 .collect(Collectors.toList());

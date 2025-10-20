@@ -51,12 +51,6 @@ public class RankingServiceImpl implements IRankingService {
                         if (dto.getId() == null) {
                                 dto.setId(UidGeneratorUtil.generateUid());
                             }
-                            if (dto.getCreatedAt() == null) {
-                                    dto.setCreatedAt(LocalDateTime.now());
-                                }
-                                if (dto.getUpdatedAt() == null) {
-                                        dto.setUpdatedAt(LocalDateTime.now());
-                                    }
                                 })
                                 .map(RankingDTO::toEntity)
                                 .collect(Collectors.toList());

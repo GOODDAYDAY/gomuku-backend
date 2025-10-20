@@ -2,7 +2,9 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
   <modelVersion>4.0.0</modelVersion>
+
   <parent>
     <groupId>com.goody.nus.se.gomoku</groupId>
     <artifactId>ranking</artifactId>
@@ -18,24 +20,47 @@
   </properties>
 
   <dependencies>
-    <!-- Ranking modules -->
+
+    <!-- ✅ 引入 ranking-api 模块，才能访问 RankingService 接口与 DTO -->
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>ranking-api</artifactId>
+      <version>${revision}</version>
+    </dependency>
+
+    <!-- ✅ 引入 ranking-common（公共枚举、工具类） -->
     <dependency>
       <groupId>com.goody.nus.se.gomoku</groupId>
       <artifactId>ranking-common</artifactId>
       <version>${revision}</version>
     </dependency>
 
+    <!-- ✅ 引入 ranking-dao（Mapper 层） -->
     <dependency>
       <groupId>com.goody.nus.se.gomoku</groupId>
       <artifactId>ranking-dao</artifactId>
       <version>${revision}</version>
     </dependency>
+
+    <!-- ✅ 支持事务注解 @Transactional -->
+    <dependency>
+      <groupId>org.springframework</groupId>
+      <artifactId>spring-tx</artifactId>
+    </dependency>
+
+    <!-- ✅ 支持 @Resource 注解 -->
+    <dependency>
+      <groupId>jakarta.annotation</groupId>
+      <artifactId>jakarta.annotation-api</artifactId>
+      <version>2.1.1</version>
+    </dependency>
+
   </dependencies>
 
   <build>
     <finalName>${project.artifactId}</finalName>
     <plugins>
-      <!-- source code -->
+      <!-- Source code packaging plugin -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-source-plugin</artifactId>
