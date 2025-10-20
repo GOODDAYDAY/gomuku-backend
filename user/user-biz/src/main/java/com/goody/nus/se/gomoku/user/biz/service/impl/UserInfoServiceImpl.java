@@ -27,6 +27,7 @@ public class UserInfoServiceImpl implements IUserInfoService {
                         .avatarUrl(user.getAvatarUrl())
                         .country(user.getCountry())
                         .gender(user.getGender())
+                        .avatarBase64(user.getAvatarBase64())
                         .build())
                 .orElseThrow(() -> new BizException(USER_USER_NOT_FOUND, "User not found with id: " + userId));
     }
