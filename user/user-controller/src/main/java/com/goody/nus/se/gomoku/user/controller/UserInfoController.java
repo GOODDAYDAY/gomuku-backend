@@ -1,22 +1,21 @@
 package com.goody.nus.se.gomoku.user.controller;
 
-import com.goody.nus.se.gomoku.user.api.request.UserInfoRequest;
-import com.goody.nus.se.gomoku.user.model.dto.UserDTO;
+import com.goody.nus.se.gomoku.user.api.response.UserInfoResponse;
+import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import static com.goody.nus.se.gomoku.user.model.dao.UserTokenDynamicSqlSupport.userId;
-
 @RestController
-@RequestMapping("/user/info")
+@RequestMapping("/api/user")
 @RequiredArgsConstructor
 public class UserInfoController {
     private final com.goody.nus.se.gomoku.user.service.interfaces.IUserInfoService userInfoService;
 
     @GetMapping("/{userId}")
-    public UserDTO getUserInfoById(UserInfoRequest request) {
-        return userInfoService.getUserInfoById(request.getUserId());
+    public ApiResult<UserInfoResponse> getUserInfoById(@PathVariable Long userId) {
+        return ApiResult.success(userInfoService.getUserInfoById(userId));
     }
 }
