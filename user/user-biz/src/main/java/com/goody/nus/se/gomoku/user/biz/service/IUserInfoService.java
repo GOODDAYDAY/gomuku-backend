@@ -1,4 +1,4 @@
-package com.goody.nus.se.gomoku.user.service.interfaces;
+package com.goody.nus.se.gomoku.user.biz.service;
 
 import com.goody.nus.se.gomoku.user.api.response.UserInfoResponse;
 

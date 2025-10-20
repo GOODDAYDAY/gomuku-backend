@@ -16,5 +16,5 @@ public class UserInfoResponse {
     private String avatarUrl;
     private String country;
     private Byte gender;
-
+    private String avatarBase64;
 }

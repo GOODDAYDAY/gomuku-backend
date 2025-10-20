@@ -1,10 +1,11 @@
-package com.goody.nus.se.gomoku.user.service.impl;
+package com.goody.nus.se.gomoku.user.biz.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.user.api.response.UserInfoResponse;
-import com.goody.nus.se.gomoku.user.model.dao.User;
-import com.goody.nus.se.gomoku.user.service.interfaces.IUserInfoService;
+import com.goody.nus.se.gomoku.user.model.entity.User;
+import com.goody.nus.se.gomoku.user.biz.service.IUserInfoService;
+import com.goody.nus.se.gomoku.user.service.interfaces.IUserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -15,7 +16,7 @@ import static com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum.USER_USER_N
 @Service
 @RequiredArgsConstructor
 public class UserInfoServiceImpl implements IUserInfoService {
-    private final com.goody.nus.se.gomoku.user.model.dao.UserInfoMapper userInfoMapper;
+    private final IUserService userMapper;
 
     @Override
     public UserInfoResponse getUserInfoById(Long userId) {
@@ -24,7 +25,7 @@ public class UserInfoServiceImpl implements IUserInfoService {
         query.eq(User::getId, userId);
 
         // use stream to map entity to dto
-        return Optional.ofNullable(userInfoMapper.selectOne(query))
+        return Optional.ofNullable(userMapper.findById(userId))
                 .map(user -> UserInfoResponse.builder()
                         .id(user.getId())
                         .email(user.getEmail())
