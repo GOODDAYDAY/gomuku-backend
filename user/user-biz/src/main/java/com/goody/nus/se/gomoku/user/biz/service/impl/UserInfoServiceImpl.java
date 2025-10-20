@@ -20,10 +20,6 @@ public class UserInfoServiceImpl implements IUserInfoService {
 
     @Override
     public UserInfoResponse getUserInfoById(Long userId) {
-        // use lambda query wrapper to build query
-        LambdaQueryWrapper<User> query = new LambdaQueryWrapper<>();
-        query.eq(User::getId, userId);
-
         // use stream to map entity to dto
         return Optional.ofNullable(userMapper.findById(userId))
                 .map(user -> UserInfoResponse.builder()
