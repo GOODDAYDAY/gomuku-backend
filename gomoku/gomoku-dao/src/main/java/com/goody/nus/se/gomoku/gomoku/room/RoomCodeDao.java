@@ -10,4 +10,12 @@ public interface RoomCodeDao {
      void updateRoomTTL(String roomCode, int ttlMinutes);
      void removePlayerFromRoom(String roomCode, String playerId);
      void deleteRoom(String roomCode);
+
+     /**
+      * Find the room code that contains the specified player
+      *
+      * @param playerId the player ID to search for
+      * @return room code if found, null otherwise
+      */
+     String findRoomCodeByPlayerId(String playerId);
 }

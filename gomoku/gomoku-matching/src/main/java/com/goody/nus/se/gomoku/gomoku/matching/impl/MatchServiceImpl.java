@@ -2,7 +2,7 @@ package com.goody.nus.se.gomoku.gomoku.matching.impl;
 
 import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
-import com.goody.nus.se.gomoku.gomoku.matching.service.MatchService;
+import com.goody.nus.se.gomoku.gomoku.matching.service.IMatchService;
 import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 import com.goody.nus.se.gomoku.redis.service.RedisService;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 @Slf4j
-public class MatchServiceImpl implements MatchService {
+public class MatchServiceImpl implements IMatchService {
 
     @Autowired
     private RedisService redisService;
@@ -81,5 +81,22 @@ public class MatchServiceImpl implements MatchService {
         redisService.expire(queueKey, 3, TimeUnit.MINUTES);
 
         return response;
+    }
+
+    @Override
+    public String findPlayerQueue(String playerId) {
+        // Check casual queue
+        var casualQueue = redisService.lRange(CASUAL_QUEUE, 0, -1);
+        if (casualQueue != null && casualQueue.contains(playerId)) {
+            return "casual";
+        }
+
+        // Check ranked queue
+        var rankedQueue = redisService.lRange(RANKED_QUEUE, 0, -1);
+        if (rankedQueue != null && rankedQueue.contains(playerId)) {
+            return "ranked";
+        }
+
+        return null;
     }
 }

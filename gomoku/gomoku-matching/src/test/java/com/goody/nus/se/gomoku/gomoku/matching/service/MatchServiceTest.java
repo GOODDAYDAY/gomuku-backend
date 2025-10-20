@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = MatchTestApplication.class)
 public class MatchServiceTest {
     @Autowired
-    private MatchService matchService;
+    private IMatchService matchService;
 
     @Autowired
     private RedisService redisService;
