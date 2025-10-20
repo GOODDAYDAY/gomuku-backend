@@ -12,12 +12,15 @@ import com.goody.nus.se.gomoku.gomoku.model.dto.GameRoomDTO;
 import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
+import com.goody.nus.se.gomoku.gomoku.service.interfaces.IRoomStateService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Random;
 
+@Slf4j
 @Service
 public class RoomCodeServiceImpl implements RoomCodeService {
     @Autowired
@@ -25,6 +28,9 @@ public class RoomCodeServiceImpl implements RoomCodeService {
 
     @Autowired
     private IGameRoomService gameRoomService;
+
+    @Autowired
+    private IRoomStateService roomStateService;
 
     private static final int ROOM_TTL_AFTER_ONE_LEFT = 3;
 
@@ -85,12 +91,21 @@ public class RoomCodeServiceImpl implements RoomCodeService {
             // Save room record to database when matched
             Long roomId = null;
             if (updatedPlayers.size() == 2) {
+                Long player1Id = Long.parseLong(updatedPlayers.get(0));
+                Long player2Id = Long.parseLong(updatedPlayers.get(1));
+
+                // Step 1: Save room record to MySQL (game_room table)
                 roomId = saveRoomRecord(
                         request.getRoomCode(),
-                        Long.parseLong(updatedPlayers.get(0)),
-                        Long.parseLong(updatedPlayers.get(1)),
+                        player1Id,
+                        player2Id,
                         RoomTypeEnum.PRIVATE.getValue()
                 );
+
+                // Step 2: Initialize game state in MongoDB (games collection)
+                // This ensures that when clients query game state, the document already exists
+                roomStateService.initializeGameState(roomId, player1Id, player2Id);
+                log.info("[RoomCode] Initialized game state in MongoDB: roomId={}", roomId);
             }
 
             return new JoinRoomResponse(roomId, "matched", updatedPlayers);
