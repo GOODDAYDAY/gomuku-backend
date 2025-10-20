@@ -1,9 +1,7 @@
 package com.goody.nus.se.gomoku.user.biz.service.impl;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.user.api.response.UserInfoResponse;
-import com.goody.nus.se.gomoku.user.model.entity.User;
 import com.goody.nus.se.gomoku.user.biz.service.IUserInfoService;
 import com.goody.nus.se.gomoku.user.service.interfaces.IUserService;
 import lombok.RequiredArgsConstructor;
