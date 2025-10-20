@@ -55,4 +55,12 @@ public interface IGameRoomService {
      * @return list of DTO objects
      */
     List<GameRoomDTO> findAll();
+
+    /**
+     * Find room ID by room code
+     *
+     * @param roomCode the room code
+     * @return room ID, or null if not found
+     */
+    Long findRoomIdByRoomCode(String roomCode);
 }

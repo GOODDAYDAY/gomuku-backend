@@ -65,9 +65,8 @@ public class RoomCodeServiceImpl implements RoomCodeService {
             if (players.size() == 1) {
                 return new JoinRoomResponse("waiting", null);
             } else if (players.size() == 2) {
-                // Room is already matched, return matched status
-                Long roomId = null;
-                // Try to fetch existing room record from database if needed
+                // Room is already matched, query roomId from database
+                Long roomId = gameRoomService.findRoomIdByRoomCode(request.getRoomCode());
                 return new JoinRoomResponse(roomId, "matched", players);
             }
         }
