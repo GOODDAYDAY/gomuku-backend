@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.service.impl;
 
 import com.goody.nus.se.gomoku.common.util.UidGeneratorUtil;
+import com.goody.nus.se.gomoku.gomoku.model.dao.GameRoomDynamicSqlSupport;
 import com.goody.nus.se.gomoku.gomoku.model.dao.GameRoomMapper;
 import com.goody.nus.se.gomoku.gomoku.model.dao.customer.CustomerGameRoomMapper;
 import com.goody.nus.se.gomoku.gomoku.model.dto.GameRoomDTO;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 /**
  * Service implementation for GameRoom
@@ -104,5 +107,19 @@ public class GameRoomServiceImpl implements IGameRoomService {
         return entityList.stream()
                 .map(GameRoomDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public Long findRoomIdByRoomCode(String roomCode) {
+        if (roomCode == null || roomCode.isEmpty()) {
+            return null;
+        }
+
+        List<GameRoom> result = gameRoomMapper.select(c -> c
+                .where(GameRoomDynamicSqlSupport.roomCode, isEqualTo(roomCode))
+                .limit(1)
+        );
+
+        return result.isEmpty() ? null : result.get(0).getId();
     }
 }

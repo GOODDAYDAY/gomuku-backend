@@ -142,4 +142,98 @@ public class RoomCodeServiceTest {
         assertThat(redisService.exists("room:" + roomCode)).isFalse();
     }
 
+    /**
+     * Test deduplication: first player joins room multiple times (idempotency test)
+     * Verify that duplicate requests return "waiting" status
+     */
+    @Test
+    void testJoinRoomDeduplication_FirstPlayerMultipleCalls() {
+        String roomCode = roomCodeService.createRoom();
+        JoinRoomRequest request = new JoinRoomRequest();
+        request.setRoomCode(roomCode);
+        String playerId = "1000";
+
+        // First call - player joins room
+        JoinRoomResponse response1 = roomCodeService.joinRoom(request, playerId);
+        assertThat(response1.getStatus()).isEqualTo("waiting");
+        assertThat(response1.getPlayers()).isNull();
+
+        // Second call - same player tries to join again (duplicate)
+        JoinRoomResponse response2 = roomCodeService.joinRoom(request, playerId);
+        assertThat(response2.getStatus()).isEqualTo("waiting");
+        assertThat(response2.getPlayers()).isNull();
+
+        // Third call - same player tries again (duplicate)
+        JoinRoomResponse response3 = roomCodeService.joinRoom(request, playerId);
+        assertThat(response3.getStatus()).isEqualTo("waiting");
+        assertThat(response3.getPlayers()).isNull();
+
+        // Verify room only contains player once
+        var players = redisService.lRange("room:" + roomCode + ":players", 0, -1);
+        assertThat(players).hasSize(1);
+        assertThat(players).containsExactly(playerId);
+    }
+
+    /**
+     * Test deduplication: second player joins room multiple times after first player
+     * Verify that first duplicate returns "matched" and subsequent calls also return "matched"
+     */
+    @Test
+    void testJoinRoomDeduplication_SecondPlayerMultipleCalls() {
+        String roomCode = roomCodeService.createRoom();
+        JoinRoomRequest request = new JoinRoomRequest();
+        request.setRoomCode(roomCode);
+
+        // First player joins
+        String player1Id = "1000";
+        JoinRoomResponse response1 = roomCodeService.joinRoom(request, player1Id);
+        assertThat(response1.getStatus()).isEqualTo("waiting");
+
+        // Second player joins - should match
+        String player2Id = "1001";
+        JoinRoomResponse response2 = roomCodeService.joinRoom(request, player2Id);
+        assertThat(response2.getStatus()).isEqualTo("matched");
+        assertThat(response2.getPlayers()).containsExactlyInAnyOrder(player1Id, player2Id);
+
+        // Second player tries to join again (duplicate) - should return matched
+        JoinRoomResponse response3 = roomCodeService.joinRoom(request, player2Id);
+        assertThat(response3.getStatus()).isEqualTo("matched");
+        assertThat(response3.getPlayers()).containsExactlyInAnyOrder(player1Id, player2Id);
+
+        // Verify room still only contains two players
+        var players = redisService.lRange("room:" + roomCode + ":players", 0, -1);
+        assertThat(players).hasSize(2);
+        assertThat(players).containsExactlyInAnyOrder(player1Id, player2Id);
+    }
+
+    /**
+     * Test deduplication: first player joins multiple times, then second player joins
+     * Verify matching works correctly despite duplicates
+     */
+    @Test
+    void testJoinRoomDeduplication_FirstPlayerDuplicateThenSecondJoins() {
+        String roomCode = roomCodeService.createRoom();
+        JoinRoomRequest request = new JoinRoomRequest();
+        request.setRoomCode(roomCode);
+        String player1Id = "1000";
+        String player2Id = "1001";
+
+        // First player joins twice
+        JoinRoomResponse responseA1 = roomCodeService.joinRoom(request, player1Id);
+        assertThat(responseA1.getStatus()).isEqualTo("waiting");
+
+        JoinRoomResponse responseA2 = roomCodeService.joinRoom(request, player1Id);
+        assertThat(responseA2.getStatus()).isEqualTo("waiting");
+
+        // Second player joins - should match with first player
+        JoinRoomResponse responseB = roomCodeService.joinRoom(request, player2Id);
+        assertThat(responseB.getStatus()).isEqualTo("matched");
+        assertThat(responseB.getPlayers()).containsExactlyInAnyOrder(player1Id, player2Id);
+
+        // Verify room contains exactly two unique players
+        var players = redisService.lRange("room:" + roomCode + ":players", 0, -1);
+        assertThat(players).hasSize(2);
+        assertThat(players).containsExactlyInAnyOrder(player1Id, player2Id);
+    }
+
 }

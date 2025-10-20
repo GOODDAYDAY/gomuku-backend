@@ -34,6 +34,15 @@ public class MatchServiceImpl implements MatchService {
 
         MatchResponse response = new MatchResponse();
 
+        // Check if player is already in the queue (deduplication for idempotency)
+        var currentQueue = redisService.lRange(queueKey, 0, -1);
+        if (currentQueue != null && currentQueue.contains(playerId)) {
+            log.info("[Match] Player {} already in {} queue, skipping duplicate request", playerId, mode);
+            response.setStatus("waiting");
+            response.setMessage("You are already in the " + mode + " queue, waiting for another player...");
+            return response;
+        }
+
         // Join the queue
         redisService.lPush(queueKey, playerId);
 
