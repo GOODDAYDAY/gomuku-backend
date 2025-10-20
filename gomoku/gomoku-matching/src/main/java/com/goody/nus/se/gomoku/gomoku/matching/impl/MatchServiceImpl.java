@@ -4,15 +4,33 @@ import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.matching.service.IMatchService;
 import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
+import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import com.goody.nus.se.gomoku.redis.service.RedisService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * Match service implementation
+ *
+ * <p>Handles player matching for casual and ranked modes.
+ * Supports idempotent match requests by checking player status before adding to queue.
+ *
+ * <p>Match flow:
+ * <ol>
+ *   <li>Check if player already in a room (return room status)</li>
+ *   <li>Check if player already in queue (return waiting status)</li>
+ *   <li>Add player to queue</li>
+ *   <li>If queue has 2+ players, match them and create room</li>
+ * </ol>
+ *
+ * @author HaoTian
+ */
 @Service
 @Slf4j
 public class MatchServiceImpl implements IMatchService {
@@ -21,82 +39,265 @@ public class MatchServiceImpl implements IMatchService {
     private RedisService redisService;
     @Autowired
     private RoomCodeDao roomCodeDao;
+    @Autowired
+    private IGameRoomService gameRoomService;
 
     private static final String CASUAL_QUEUE = "match:casual";
     private static final String RANKED_QUEUE = "match:ranked";
     private static final int ROOM_TTL_MINUTES = 3;
+    private static final int QUEUE_EXPIRE_MINUTES = 3;
 
+    /**
+     * Handle player match request
+     *
+     * <p>This method is idempotent - calling it multiple times with same playerId
+     * will return consistent results without side effects.
+     *
+     * @param request  match request containing mode (casual/ranked)
+     * @param playerId player ID
+     * @return match response with status (waiting/matched), room code, and players
+     */
     @Override
     public MatchResponse match(MatchRequest request, String playerId) {
         String mode = request.getMode();
+        String queueKey = getQueueKey(mode);
 
-        String queueKey = "casual".equalsIgnoreCase(mode) ? CASUAL_QUEUE : RANKED_QUEUE;
+        log.info("[Match] Processing match request for player {} in {} mode", playerId, mode);
+
+        // Step 1: Check if player is already in a room (idempotency check)
+        MatchResponse roomStatus = checkPlayerRoomStatus(playerId);
+        if (roomStatus != null) {
+            return roomStatus;
+        }
+
+        // Step 2: Check if player is already in queue (idempotency check)
+        if (isPlayerInQueue(queueKey, playerId)) {
+            log.info("[Match] Player {} already in {} queue, returning waiting status", playerId, mode);
+            return createWaitingResponse(mode);
+        }
+
+        // Step 3: Add player to queue
+        addPlayerToQueue(queueKey, playerId);
+
+        // Step 4: Try to match players
+        MatchResponse response = tryMatchPlayers(queueKey, mode);
+
+        // Step 5: Update queue TTL to prevent stale data
+        updateQueueExpiration(queueKey);
+
+        log.info("[Match] Match request completed for player {} with status: {}", playerId, response.getStatus());
+        return response;
+    }
+
+    /**
+     * Get Redis queue key for given match mode
+     *
+     * @param mode match mode (casual/ranked)
+     * @return Redis queue key
+     */
+    private String getQueueKey(String mode) {
+        return "casual".equalsIgnoreCase(mode) ? CASUAL_QUEUE : RANKED_QUEUE;
+    }
+
+    /**
+     * Check if player is already in a room
+     *
+     * <p>If player is in a room, returns appropriate response based on room status:
+     * <ul>
+     *   <li>2 players in room: return "matched" status with roomId</li>
+     *   <li>1 player in room: return "waiting" status</li>
+     * </ul>
+     *
+     * @param playerId player ID
+     * @return MatchResponse if player in room, null otherwise
+     */
+    private MatchResponse checkPlayerRoomStatus(String playerId) {
+        String roomCode = roomCodeDao.findRoomCodeByPlayerId(playerId);
+        if (roomCode == null) {
+            return null;
+        }
+
+        log.info("[Match] Player {} found in existing room {}", playerId, roomCode);
+        List<String> players = roomCodeDao.getPlayersByRoom(roomCode);
 
         MatchResponse response = new MatchResponse();
+        response.setRoomCode(roomCode);
+        response.setPlayers(players);
 
-        // Check if player is already in the queue (deduplication for idempotency)
-        var currentQueue = redisService.lRange(queueKey, 0, -1);
-        if (currentQueue != null && currentQueue.contains(playerId)) {
-            log.info("[Match] Player {} already in {} queue, skipping duplicate request", playerId, mode);
-            response.setStatus("waiting");
-            response.setMessage("You are already in the " + mode + " queue, waiting for another player...");
-            return response;
-        }
-
-        // Join the queue
-        redisService.lPush(queueKey, playerId);
-
-        int queueSize = redisService.lSize(queueKey);
-        log.info("[Match] Player {} joined {} queue (size = {})", playerId, mode, queueSize);
-
-        // If there are at least two players, match them
-        if (queueSize % 2 == 0) {
-            // get the last two players
-            var players = redisService.lRange(queueKey, queueSize - 2, queueSize - 1);
-            String playerA = (String) players.get(0);
-            String playerB = (String) players.get(1);
-
-            // create a room for the two players
-            String roomCode = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-            roomCodeDao.createRoomCode(roomCode, ROOM_TTL_MINUTES);
-            roomCodeDao.addPlayerToRoom(roomCode, playerA);
-            roomCodeDao.addPlayerToRoom(roomCode, playerB);
-
-            // remove the matched players from the queue
-            redisService.getList(queueKey).remove(playerA);
-            redisService.getList(queueKey).remove(playerB);
-
+        // Check if room is fully matched (2 players)
+        if (players != null && players.size() == 2) {
+            Long roomId = gameRoomService.findRoomIdByRoomCode(roomCode);
             response.setStatus("matched");
-            response.setRoomCode(roomCode);
-            response.setPlayers(Arrays.asList(playerA, playerB));
-            response.setMessage("Matched with another player! Room created: " + roomCode);
-
-            log.info("[Match]  Players {} & {} matched into room {}", playerA, playerB, roomCode);
+            response.setRoomId(roomId);
+            response.setMessage("Already matched! Room: " + roomCode);
+            log.info("[Match] Player {} in matched room {} with roomId {}", playerId, roomCode, roomId);
         } else {
+            // Room exists but waiting for second player
             response.setStatus("waiting");
-            response.setMessage("Waiting for another player to join " + mode + " queue...");
+            response.setMessage("Waiting for another player in room: " + roomCode);
+            log.info("[Match] Player {} in waiting room {} with {} player(s)",
+                    playerId, roomCode, players != null ? players.size() : 0);
         }
-
-        // set expiration for the queue key to avoid stale data
-        redisService.expire(queueKey, 3, TimeUnit.MINUTES);
 
         return response;
     }
 
+    /**
+     * Check if player is already in the queue
+     *
+     * @param queueKey Redis queue key
+     * @param playerId player ID
+     * @return true if player in queue, false otherwise
+     */
+    private boolean isPlayerInQueue(String queueKey, String playerId) {
+        List<String> currentQueue = redisService.lRange(queueKey, 0, -1);
+        return currentQueue != null && currentQueue.contains(playerId);
+    }
+
+    /**
+     * Create waiting response
+     *
+     * @param mode match mode
+     * @return MatchResponse with waiting status
+     */
+    private MatchResponse createWaitingResponse(String mode) {
+        MatchResponse response = new MatchResponse();
+        response.setStatus("waiting");
+        response.setMessage("You are already in the " + mode + " queue, waiting for another player...");
+        return response;
+    }
+
+    /**
+     * Add player to matching queue
+     *
+     * @param queueKey Redis queue key
+     * @param playerId player ID
+     */
+    private void addPlayerToQueue(String queueKey, String playerId) {
+        redisService.lPush(queueKey, playerId);
+        int queueSize = redisService.lSize(queueKey);
+        log.info("[Match] Player {} joined queue {} (current size: {})", playerId, queueKey, queueSize);
+    }
+
+    /**
+     * Try to match players from queue
+     *
+     * <p>If queue has at least 2 players, match the last two players and create a room.
+     * Otherwise, return waiting response.
+     *
+     * @param queueKey Redis queue key
+     * @param mode     match mode
+     * @return MatchResponse with match result
+     */
+    private MatchResponse tryMatchPlayers(String queueKey, String mode) {
+        int queueSize = redisService.lSize(queueKey);
+
+        // Not enough players to match
+        if (queueSize < 2) {
+            log.debug("[Match] Queue {} has {} player(s), waiting for more", queueKey, queueSize);
+            MatchResponse response = new MatchResponse();
+            response.setStatus("waiting");
+            response.setMessage("Waiting for another player to join " + mode + " queue...");
+            return response;
+        }
+
+        // Get last two players from queue
+        List<String> players = redisService.lRange(queueKey, queueSize - 2, queueSize - 1);
+        String playerA = (String) players.get(0);
+        String playerB = (String) players.get(1);
+
+        log.info("[Match] Matching players {} and {} from queue {}", playerA, playerB, queueKey);
+
+        // Create room for matched players
+        String roomCode = generateRoomCode();
+        createMatchedRoom(roomCode, playerA, playerB);
+
+        // Remove matched players from queue
+        removePlayersFromQueue(queueKey, playerA, playerB);
+
+        // Build matched response
+        MatchResponse response = new MatchResponse();
+        response.setStatus("matched");
+        response.setRoomCode(roomCode);
+        response.setPlayers(Arrays.asList(playerA, playerB));
+        response.setMessage("Matched with another player! Room created: " + roomCode);
+
+        log.info("[Match] Successfully matched players {} & {} into room {}", playerA, playerB, roomCode);
+        return response;
+    }
+
+    /**
+     * Generate unique room code
+     *
+     * @return 6-character uppercase room code
+     */
+    private String generateRoomCode() {
+        return UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+    }
+
+    /**
+     * Create room for matched players
+     *
+     * @param roomCode room code
+     * @param playerA  first player ID
+     * @param playerB  second player ID
+     */
+    private void createMatchedRoom(String roomCode, String playerA, String playerB) {
+        roomCodeDao.createRoomCode(roomCode, ROOM_TTL_MINUTES);
+        roomCodeDao.addPlayerToRoom(roomCode, playerA);
+        roomCodeDao.addPlayerToRoom(roomCode, playerB);
+        log.debug("[Match] Created room {} with players {} and {}", roomCode, playerA, playerB);
+    }
+
+    /**
+     * Remove matched players from queue
+     *
+     * @param queueKey Redis queue key
+     * @param playerA  first player ID
+     * @param playerB  second player ID
+     */
+    private void removePlayersFromQueue(String queueKey, String playerA, String playerB) {
+        redisService.getList(queueKey).remove(playerA);
+        redisService.getList(queueKey).remove(playerB);
+        log.debug("[Match] Removed players {} and {} from queue {}", playerA, playerB, queueKey);
+    }
+
+    /**
+     * Update queue expiration time
+     *
+     * @param queueKey Redis queue key
+     */
+    private void updateQueueExpiration(String queueKey) {
+        redisService.expire(queueKey, QUEUE_EXPIRE_MINUTES, TimeUnit.MINUTES);
+    }
+
+    /**
+     * Find which queue the player is currently in
+     *
+     * <p>Used by player status service to check if player is waiting in a match queue.
+     *
+     * @param playerId player ID to search for
+     * @return match mode ("casual" or "ranked") if player in queue, null if not in any queue
+     */
     @Override
     public String findPlayerQueue(String playerId) {
+        log.debug("[Match] Searching for player {} in match queues", playerId);
+
         // Check casual queue
-        var casualQueue = redisService.lRange(CASUAL_QUEUE, 0, -1);
+        List<String> casualQueue = redisService.lRange(CASUAL_QUEUE, 0, -1);
         if (casualQueue != null && casualQueue.contains(playerId)) {
+            log.debug("[Match] Player {} found in casual queue", playerId);
             return "casual";
         }
 
         // Check ranked queue
-        var rankedQueue = redisService.lRange(RANKED_QUEUE, 0, -1);
+        List<String> rankedQueue = redisService.lRange(RANKED_QUEUE, 0, -1);
         if (rankedQueue != null && rankedQueue.contains(playerId)) {
+            log.debug("[Match] Player {} found in ranked queue", playerId);
             return "ranked";
         }
 
+        log.debug("[Match] Player {} not found in any match queue", playerId);
         return null;
     }
 }
