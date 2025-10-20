@@ -1,5 +1,6 @@
 package com.goody.nus.se.gomoku.common.valuechecker;
 
+import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.common.valuechecker.util.CommonUtils;
 import com.goody.nus.se.gomoku.common.valuechecker.util.SeplUtil;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -74,6 +75,9 @@ public class ValueCheckerAspect {
                 params = new Object[0];
             }
             methodInvoke(instance, checker.method(), params);
+        } catch (BizException e) {
+            LOGGER.error("method invoke BizException", e);
+            throw e;
         } catch (UndeclaredThrowableException | InvocationTargetException | IllegalAccessException e) {
             // catch the exception which has ValueIllegalException as cause.
             // otherwise throw exception as exception display in upside.
