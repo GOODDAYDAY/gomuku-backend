@@ -1,17 +1,38 @@
 package com.goody.nus.se.gomoku.ranking.biz.impl;
 
 import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
-import com.goody.nus.se.gomoku.ranking.api.response.*;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.MatchRecordResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.MatchSettlementResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.RankingRulesResponse;
 import com.goody.nus.se.gomoku.ranking.biz.RankingService;
-import com.goody.nus.se.gomoku.ranking.model.dto.*;
-import com.goody.nus.se.gomoku.ranking.service.interfaces.*;
+import com.goody.nus.se.gomoku.ranking.model.dto.LeaderboardRuleDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.LevelDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.LevelRuleDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.RankingDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.ScoreDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.ScoreRuleDTO;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.ILeaderboardRuleService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.ILevelRuleService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.ILevelService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.IRankingService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.IScoreRuleService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.IScoreService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -323,7 +344,7 @@ public class RankingBizServiceImpl implements RankingService {
 
         // 3. Update all active leaderboards
         for (LeaderboardRuleDTO rule : activeRules.values()) {
-            upsertRankingAndScore(userId, rule, matchId, matchResult, expChange, scoreChange);
+            upsertRankingAndScore(userId, rule, matchId, matchResult, modeType, expChange, scoreChange);
         }
 
         // 4. Get final state
@@ -353,7 +374,7 @@ public class RankingBizServiceImpl implements RankingService {
      * Update ranking and insert score record for a leaderboard
      */
     private void upsertRankingAndScore(Long userId, LeaderboardRuleDTO lbRule,
-                                       Long matchId, String matchResult,
+                                       Long matchId, String matchResult, String modeType,
                                        int expChange, int scoreChange) {
         // 1. Get or create ranking
         RankingDTO ranking = getOrCreateRanking(userId, lbRule.getId());
@@ -361,7 +382,7 @@ public class RankingBizServiceImpl implements RankingService {
         // 2. Calculate new values
         int newExp = ranking.getTotalExp() + expChange;
         Long newLevel = calculateLevelByExp(newExp);
-        int newScore = ranking.getCurrentTotalScore() + scoreChange;
+        int newScore = Math.max(0, ranking.getCurrentTotalScore() + scoreChange); // Ensure score doesn't go below 0
 
         // 3. Update ranking
         ranking.setTotalExp(newExp);
@@ -370,12 +391,21 @@ public class RankingBizServiceImpl implements RankingService {
         ranking.setUpdatedTime(LocalDateTime.now());
         rankingService.update(ranking);
 
-        // 4. Insert score record
+        // 4. Get score rule ID
+        Long scoreRuleId = 1L; // Default value for non-ranked modes
+        if ("RANKED".equalsIgnoreCase(modeType)) {
+            ScoreRuleDTO scoreRule = scoreRuleService.findByModeTypeAndMatchResult(modeType, matchResult);
+            if (scoreRule != null && scoreRule.getId() != null) {
+                scoreRuleId = scoreRule.getId();
+            }
+        }
+
+        // 5. Insert score record
         ScoreDTO scoreRecord = ScoreDTO.builder()
                 .leaderboardRuleId(lbRule.getId())
                 .userId(userId)
                 .matchId(matchId)
-                .ruleId(null)
+                .ruleId(scoreRuleId)
                 .scoreChange(scoreChange)
                 .finalScore(newScore)
                 .matchResult(matchResult)
@@ -569,7 +599,7 @@ public class RankingBizServiceImpl implements RankingService {
             return null;
         }
         String normalized = scope.trim().toUpperCase();
-        if (!normalized.matches("DAILY|MONTHLY|SEASONAL|TOTAL")) {
+        if (!normalized.matches("DAILY|WEEKLY|MONTHLY|SEASONAL|TOTAL")) {
             return null;
         }
         return normalized;

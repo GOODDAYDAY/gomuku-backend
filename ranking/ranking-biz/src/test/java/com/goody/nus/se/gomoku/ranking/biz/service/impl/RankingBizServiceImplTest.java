@@ -1,449 +1,658 @@
 package com.goody.nus.se.gomoku.ranking.biz.service.impl;
 
 import com.goody.nus.se.gomoku.ranking.TestDbApplication;
+import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.MatchSettlementResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
-import com.goody.nus.se.gomoku.ranking.model.dto.*;
-import com.goody.nus.se.gomoku.ranking.service.interfaces.*;
-import org.junit.jupiter.api.*;
+import com.goody.nus.se.gomoku.ranking.api.response.RankingRulesResponse;
+import com.goody.nus.se.gomoku.ranking.biz.RankingService;
+import com.goody.nus.se.gomoku.ranking.model.dto.LeaderboardRuleDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.LevelDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.LevelRuleDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.RankingDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.ScoreDTO;
+import com.goody.nus.se.gomoku.ranking.model.dto.ScoreRuleDTO;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.ILeaderboardRuleService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.ILevelRuleService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.ILevelService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.IRankingService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.IScoreRuleService;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.IScoreService;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Integration test for {@link RankingBizServiceImpl}
- * Uses @SpringBootTest to load full Spring context including AOP
+ * Integration test for RankingBizServiceImpl
+ * Tests all core functionalities including match settlement, player profiles, leaderboards, and rules
  *
  * @author chengmuqin
- * @version 1.1, 2025/10/21
+ * @version 2.0, 2025/10/21
  */
 @SpringBootTest(classes = TestDbApplication.class)
 class RankingBizServiceImplTest {
 
-    @Autowired
-    private RankingService rankingBizService;
-
-    @Autowired
-    private IRankingService rankingService;
-
-    @Autowired
-    private IScoreService scoreService;
-
-    @Autowired
-    private ILeaderboardRuleService leaderboardRuleService;
+    private static final Long TEST_USER_ID_1 = 10001L;
+    private static final Long TEST_USER_ID_2 = 10002L;
+    private static final Long TEST_USER_ID_3 = 10003L;
 
     @Autowired
     private ILevelRuleService levelRuleService;
 
     @Autowired
     private IScoreRuleService scoreRuleService;
-
+    private static final Long TEST_MATCH_ID_1 = 20001L;
+    private static final Long TEST_MATCH_ID_2 = 20002L;
+    private static final Long TEST_MATCH_ID_3 = 20003L;
+    @Autowired
+    private RankingService rankingService;
+    @Autowired
+    private ILeaderboardRuleService leaderboardRuleService;
     @Autowired
     private ILevelService levelService;
-
-    private Long testUserId;
-    private Long testMatchId;
-    private static boolean configDataInitialized = false;
+    @Autowired
+    private IRankingService rankingServiceDao;
+    @Autowired
+    private IScoreService scoreService;
 
     @BeforeEach
     void setUp() {
-        // Use unique IDs for each test to avoid conflicts
-        long timestamp = System.currentTimeMillis();
-        testUserId = timestamp;
-        testMatchId = timestamp;
+        // Clean up existing test data
+        cleanupTestData();
 
-        // Initialize config data once for all tests
-        if (!configDataInitialized) {
-            initializeConfigData();
-            configDataInitialized = true;
-        }
-    }
-
-    /**
-     * Initialize configuration data needed for ranking system to work
-     * This includes leaderboard rules, level rules, score rules, and level definitions
-     */
-    private void initializeConfigData() {
-        LocalDateTime now = LocalDateTime.now();
-
-        // 1. Create Level definitions (Level 0, 1, 2, 3...)
-        if (levelService.findAll().isEmpty()) {
-            levelService.save(LevelDTO.builder()
-                    .id(1L)
-                    .expRequired(0)
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-            levelService.save(LevelDTO.builder()
-                    .id(2L)
-                    .expRequired(100)
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-            levelService.save(LevelDTO.builder()
-                    .id(3L)
-                    .expRequired(300)
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-        }
-
-        // 2. Create LeaderboardRule (TOTAL, DAILY, MONTHLY, SEASONAL)
-        if (leaderboardRuleService.findAll().isEmpty()) {
-            int currentTime = (int) (System.currentTimeMillis() / 1000);
-            int farFuture = currentTime + 365 * 24 * 3600; // 1 year from now
-
-            leaderboardRuleService.save(LeaderboardRuleDTO.builder()
-                    .type("TOTAL")
-                    .startTime(0)
-                    .endTime(farFuture)
-                    .description("Total leaderboard")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            leaderboardRuleService.save(LeaderboardRuleDTO.builder()
-                    .type("DAILY")
-                    .startTime(currentTime - 3600)
-                    .endTime(farFuture)
-                    .description("Daily leaderboard")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            leaderboardRuleService.save(LeaderboardRuleDTO.builder()
-                    .type("MONTHLY")
-                    .startTime(currentTime - 3600)
-                    .endTime(farFuture)
-                    .description("Monthly leaderboard")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            leaderboardRuleService.save(LeaderboardRuleDTO.builder()
-                    .type("SEASONAL")
-                    .startTime(currentTime - 3600)
-                    .endTime(farFuture)
-                    .description("Seasonal leaderboard")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-        }
-
-        // 3. Create LevelRule (exp rewards for different modes and results)
-        if (levelRuleService.findAll().isEmpty()) {
-            // RANKED mode
-            levelRuleService.save(LevelRuleDTO.builder()
-                    .modeType("RANKED")
-                    .matchResult("WIN")
-                    .expValue(50)
-                    .description("Ranked win exp")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            levelRuleService.save(LevelRuleDTO.builder()
-                    .modeType("RANKED")
-                    .matchResult("LOSE")
-                    .expValue(10)
-                    .description("Ranked lose exp")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            levelRuleService.save(LevelRuleDTO.builder()
-                    .modeType("RANKED")
-                    .matchResult("DRAW")
-                    .expValue(20)
-                    .description("Ranked draw exp")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            // CASUAL mode
-            levelRuleService.save(LevelRuleDTO.builder()
-                    .modeType("CASUAL")
-                    .matchResult("WIN")
-                    .expValue(30)
-                    .description("Casual win exp")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            levelRuleService.save(LevelRuleDTO.builder()
-                    .modeType("CASUAL")
-                    .matchResult("LOSE")
-                    .expValue(5)
-                    .description("Casual lose exp")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            levelRuleService.save(LevelRuleDTO.builder()
-                    .modeType("CASUAL")
-                    .matchResult("DRAW")
-                    .expValue(10)
-                    .description("Casual draw exp")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-        }
-
-        // 4. Create ScoreRule (score changes for ranked matches)
-        if (scoreRuleService.findAll().isEmpty()) {
-            scoreRuleService.save(ScoreRuleDTO.builder()
-                    .modeType("RANKED")
-                    .matchResult("WIN")
-                    .scoreValue(25)
-                    .description("Ranked win score")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            scoreRuleService.save(ScoreRuleDTO.builder()
-                    .modeType("RANKED")
-                    .matchResult("LOSE")
-                    .scoreValue(-15)
-                    .description("Ranked lose score")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-
-            scoreRuleService.save(ScoreRuleDTO.builder()
-                    .modeType("RANKED")
-                    .matchResult("DRAW")
-                    .scoreValue(0)
-                    .description("Ranked draw score")
-                    .createdTime(now)
-                    .updatedTime(now)
-                    .build());
-        }
+        // Initialize configuration data
+        initializeConfigData();
     }
 
     @AfterEach
     void tearDown() {
-        // Clean up test data
-        try {
-            // Find and delete all rankings for test user
-            RankingDTO ranking = rankingService.findAll().stream()
-                    .filter(r -> r.getUserId().equals(testUserId))
-                    .findFirst()
-                    .orElse(null);
-            if (ranking != null) {
-                rankingService.deleteById(ranking.getId());
-            }
+        // Clean up test data after each test
+        cleanupTestData();
+    }
 
-            // Find and delete all scores for test user
-            scoreService.findAll().stream()
-                    .filter(s -> s.getUserId().equals(testUserId))
-                    .forEach(s -> scoreService.deleteById(s.getId()));
-        } catch (Exception e) {
-            // Ignore cleanup errors
+    /**
+     * Initialize configuration data: levels, leaderboard rules, level rules, score rules
+     * Checks if data already exists before inserting to avoid duplicates
+     */
+    private void initializeConfigData() {
+        // Check if configuration data already exists
+        List<LevelDTO> existingLevels = levelService.findAll();
+        if (!existingLevels.isEmpty()) {
+            // Configuration data already initialized (likely from SQL script)
+            return;
         }
-    }
 
-    // ==================== Context Tests ====================
+        // 1. Create Level definitions
+        levelService.save(LevelDTO.builder()
+                .id(1L)
+                .expRequired(0)
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
 
-    @Test
-    void contextLoads() {
-        assertNotNull(rankingBizService);
-        assertNotNull(rankingService);
-        assertNotNull(scoreService);
-    }
+        levelService.save(LevelDTO.builder()
+                .id(2L)
+                .expRequired(100)
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
 
-    // ==================== Get Player Profile Tests ====================
+        levelService.save(LevelDTO.builder()
+                .id(3L)
+                .expRequired(300)
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
 
-    @Test
-    void getPlayerProfile_withNewUser_shouldCreateDefaultProfile() {
-        // When - get profile for a new user who has no ranking record
-        PlayerProfileResponse profile = rankingBizService.getPlayerProfile(testUserId);
+        // 2. Create LeaderboardRule (TOTAL, DAILY, WEEKLY, MONTHLY, SEASONAL)
+        int now = (int) (System.currentTimeMillis() / 1000);
+        int farFuture = now + 365 * 24 * 3600; // 1 year from now
 
-        // Then - should return default profile with level 0 and 0 exp
-        assertNotNull(profile);
-        assertEquals(testUserId, profile.getUserId());
-        assertEquals(0, profile.getLevel());
-        assertEquals(0, profile.getExp());
-        assertEquals("0%", profile.getWinRate());
-        assertEquals(0, profile.getTotalGames());
-        assertNotNull(profile.getScores());
-        assertEquals(0, profile.getScores().get("total"));
+        leaderboardRuleService.save(LeaderboardRuleDTO.builder()
+                .type("TOTAL")
+                .ruleId(1L)
+                .startTime(0)
+                .endTime(farFuture)
+                .description("Total leaderboard")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
 
-        // Verify progress fields
-        assertNotNull(profile.getProgressPercent());
-        assertNotNull(profile.getExpToNext());
-    }
+        leaderboardRuleService.save(LeaderboardRuleDTO.builder()
+                .type("DAILY")
+                .ruleId(1L)
+                .startTime(now)
+                .endTime(farFuture)
+                .description("Daily leaderboard")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
 
-    @Test
-    void getPlayerProfile_afterSettleMatch_shouldReflectUpdatedStats() {
-        // Given - settle a match for the test user (as winner)
-        SettleMatchRequest request = SettleMatchRequest.builder()
-                .matchId(testMatchId)
-                .player1Id(testUserId)
-                .player2Id(testUserId + 1)
+        leaderboardRuleService.save(LeaderboardRuleDTO.builder()
+                .type("WEEKLY")
+                .ruleId(1L)
+                .startTime(now)
+                .endTime(farFuture)
+                .description("Weekly leaderboard")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        leaderboardRuleService.save(LeaderboardRuleDTO.builder()
+                .type("MONTHLY")
+                .ruleId(1L)
+                .startTime(now)
+                .endTime(farFuture)
+                .description("Monthly leaderboard")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        leaderboardRuleService.save(LeaderboardRuleDTO.builder()
+                .type("SEASONAL")
+                .ruleId(1L)
+                .startTime(now)
+                .endTime(farFuture)
+                .description("Seasonal leaderboard")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        // 3. Create LevelRule (experience rewards)
+        levelRuleService.save(LevelRuleDTO.builder()
                 .modeType("RANKED")
                 .matchResult("WIN")
-                .winnerId(testUserId)
-                .loserId(testUserId + 1)
-                .build();
+                .expValue(50)
+                .description("Ranked win exp")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
 
-        // When - settle the match
-        rankingBizService.settleMatch(request);
-
-        // Then - get profile and verify stats are updated
-        PlayerProfileResponse profile = rankingBizService.getPlayerProfile(testUserId);
-        assertNotNull(profile);
-        assertEquals(testUserId, profile.getUserId());
-
-        // Verify exp is increased (exact value depends on level_rule configuration)
-        assertTrue(profile.getExp() > 0, "Exp should be greater than 0 after winning");
-
-        // Verify total games is 1
-        assertEquals(1, profile.getTotalGames());
-
-        // Verify win rate is 100%
-        assertEquals("100.0%", profile.getWinRate());
-
-        // Verify score is updated (should be positive for RANKED win)
-        assertNotNull(profile.getScores());
-        int totalScore = profile.getScores().get("total");
-        assertTrue(totalScore > 0, "Score should be positive after winning a ranked match");
-    }
-
-    // ==================== Settle Match Tests ====================
-
-    @Test
-    void settleMatch_withValidRequest_shouldCreateRankingAndScoreRecords() {
-        // Given
-        SettleMatchRequest request = SettleMatchRequest.builder()
-                .matchId(testMatchId)
-                .player1Id(testUserId)
-                .player2Id(testUserId + 1)
-                .modeType("RANKED")
-                .matchResult("WIN")
-                .winnerId(testUserId)
-                .loserId(testUserId + 1)
-                .build();
-
-        // When
-        rankingBizService.settleMatch(request);
-
-        // Then - verify ranking record is created
-        RankingDTO ranking = rankingService.findAll().stream()
-                .filter(r -> r.getUserId().equals(testUserId))
-                .findFirst()
-                .orElse(null);
-        assertNotNull(ranking, "Ranking record should be created");
-        assertTrue(ranking.getTotalExp() > 0, "Total exp should be greater than 0");
-        assertTrue(ranking.getCurrentTotalScore() > 0, "Total score should be greater than 0 for ranked match");
-
-        // Then - verify score record is created
-        boolean scoreExists = scoreService.findAll().stream()
-                .anyMatch(s -> s.getUserId().equals(testUserId) && s.getMatchId().equals(testMatchId));
-        assertTrue(scoreExists, "Score record should be created for the match");
-    }
-
-    @Test
-    void settleMatch_withCasualMode_shouldNotChangeScore() {
-        // Given - casual mode match
-        SettleMatchRequest request = SettleMatchRequest.builder()
-                .matchId(testMatchId)
-                .player1Id(testUserId)
-                .player2Id(testUserId + 1)
-                .modeType("CASUAL")
-                .matchResult("WIN")
-                .winnerId(testUserId)
-                .loserId(testUserId + 1)
-                .build();
-
-        // When
-        rankingBizService.settleMatch(request);
-
-        // Then - verify exp is gained but score remains 0
-        PlayerProfileResponse profile = rankingBizService.getPlayerProfile(testUserId);
-        assertTrue(profile.getExp() > 0, "Exp should be gained even in casual mode");
-        assertEquals(0, profile.getScores().get("total"), "Score should remain 0 in casual mode");
-    }
-
-    // ==================== Get Leaderboard Tests ====================
-
-    @Test
-    void getLeaderboard_withValidScope_shouldReturnLeaderboardData() {
-        // Given - create some ranking data first
-        SettleMatchRequest request = SettleMatchRequest.builder()
-                .matchId(testMatchId)
-                .player1Id(testUserId)
-                .player2Id(testUserId + 1)
-                .modeType("RANKED")
-                .matchResult("WIN")
-                .winnerId(testUserId)
-                .loserId(testUserId + 1)
-                .build();
-        rankingBizService.settleMatch(request);
-
-        // When - get daily leaderboard
-        LeaderboardPageResponse response = rankingBizService.getLeaderboard("DAILY", 1, 50, testUserId);
-
-        // Then - should return leaderboard with data
-        assertNotNull(response);
-        assertNotNull(response.getTopList());
-        assertTrue(response.getTotalPlayers() >= 0);
-
-        // If user has ranking data, should include in leaderboard
-        if (response.getMe() != null) {
-            assertEquals(testUserId, response.getMe().getUserId());
-            assertNotNull(response.getMe().getRank());
-        }
-    }
-
-    // ==================== Integration Flow Tests ====================
-
-    @Test
-    void completeRankingFlow_settleMatchAndGetProfile() {
-        // 1. Settle first match (win)
-        SettleMatchRequest match1 = SettleMatchRequest.builder()
-                .matchId(testMatchId)
-                .player1Id(testUserId)
-                .player2Id(testUserId + 1)
-                .modeType("RANKED")
-                .matchResult("WIN")
-                .winnerId(testUserId)
-                .loserId(testUserId + 1)
-                .build();
-        rankingBizService.settleMatch(match1);
-
-        // 2. Get profile after first match
-        PlayerProfileResponse profile1 = rankingBizService.getPlayerProfile(testUserId);
-        assertNotNull(profile1);
-        assertEquals(1, profile1.getTotalGames());
-        assertEquals("100.0%", profile1.getWinRate());
-        int expAfterFirstMatch = profile1.getExp();
-        int scoreAfterFirstMatch = profile1.getScores().get("total");
-
-        // 3. Settle second match (lose)
-        SettleMatchRequest match2 = SettleMatchRequest.builder()
-                .matchId(testMatchId + 1)
-                .player1Id(testUserId)
-                .player2Id(testUserId + 1)
+        levelRuleService.save(LevelRuleDTO.builder()
                 .modeType("RANKED")
                 .matchResult("LOSE")
-                .winnerId(testUserId + 1)
-                .loserId(testUserId)
+                .expValue(10)
+                .description("Ranked lose exp")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        levelRuleService.save(LevelRuleDTO.builder()
+                .modeType("RANKED")
+                .matchResult("DRAW")
+                .expValue(20)
+                .description("Ranked draw exp")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        levelRuleService.save(LevelRuleDTO.builder()
+                .modeType("CASUAL")
+                .matchResult("WIN")
+                .expValue(20)
+                .description("Casual win exp")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        levelRuleService.save(LevelRuleDTO.builder()
+                .modeType("CASUAL")
+                .matchResult("LOSE")
+                .expValue(5)
+                .description("Casual lose exp")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        levelRuleService.save(LevelRuleDTO.builder()
+                .modeType("CASUAL")
+                .matchResult("DRAW")
+                .expValue(10)
+                .description("Casual draw exp")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        // 4. Create ScoreRule (score changes for RANKED mode only)
+        scoreRuleService.save(ScoreRuleDTO.builder()
+                .modeType("RANKED")
+                .matchResult("WIN")
+                .scoreValue(25)
+                .description("Ranked win score")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        scoreRuleService.save(ScoreRuleDTO.builder()
+                .modeType("RANKED")
+                .matchResult("LOSE")
+                .scoreValue(-15)
+                .description("Ranked lose score")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+
+        scoreRuleService.save(ScoreRuleDTO.builder()
+                .modeType("RANKED")
+                .matchResult("DRAW")
+                .scoreValue(0)
+                .description("Ranked draw score")
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build());
+    }
+
+    /**
+     * Clean up test data
+     * Only cleans up test-generated data (scores, rankings), preserves configuration data
+     */
+    private void cleanupTestData() {
+        // Clean up scores (test data)
+        List<ScoreDTO> allScores = scoreService.findAll();
+        for (ScoreDTO score : allScores) {
+            scoreService.deleteById(score.getId());
+        }
+
+        // Clean up rankings (test data)
+        List<RankingDTO> allRankings = rankingServiceDao.findAll();
+        for (RankingDTO ranking : allRankings) {
+            rankingServiceDao.deleteById(ranking.getId());
+        }
+
+        // DO NOT clean up configuration data:
+        // - score_rule (system configuration)
+        // - level_rule (system configuration)
+        // - leaderboard_rule (system configuration)
+        // - level (system configuration)
+        // These should be initialized once via SQL script: init_ranking_config_data.sql
+    }
+
+    // ==================== Test Cases ====================
+
+    @Test
+    void testSettleMatch_RankedWin_ShouldUpdateExpAndScore() {
+        // Given
+        MatchSettlementRequest request = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_2)
+                .modeType("RANKED")
                 .build();
-        rankingBizService.settleMatch(match2);
 
-        // 4. Get profile after second match
-        PlayerProfileResponse profile2 = rankingBizService.getPlayerProfile(testUserId);
-        assertNotNull(profile2);
-        assertEquals(2, profile2.getTotalGames());
-        assertEquals("50.0%", profile2.getWinRate());
+        // When
+        MatchSettlementResponse response = rankingService.settleMatch(request);
 
-        // Exp should still increase (even on loss)
-        assertTrue(profile2.getExp() > expAfterFirstMatch, "Exp should increase even after losing");
+        // Then
+        assertNotNull(response);
+        assertEquals(TEST_MATCH_ID_1, response.getMatchId());
+        assertEquals("RANKED", response.getModeType());
 
-        // Score might decrease or stay same depending on score_rule
-        // Just verify it's different from first match
-        assertNotEquals(scoreAfterFirstMatch, profile2.getScores().get("total"));
+        // Verify winner rewards
+        assertNotNull(response.getWinnerReward());
+        assertEquals(TEST_USER_ID_1, response.getWinnerReward().getUserId());
+        assertEquals(50, response.getWinnerReward().getExpChange(), "Winner should get 50 exp");
+        assertEquals(25, response.getWinnerReward().getScoreChange(), "Winner should get 25 score");
+        assertTrue(response.getWinnerReward().getTotalExp() > 0, "Total exp should be greater than 0");
+
+        // Verify loser rewards
+        assertNotNull(response.getLoserReward());
+        assertEquals(TEST_USER_ID_2, response.getLoserReward().getUserId());
+        assertEquals(10, response.getLoserReward().getExpChange(), "Loser should get 10 exp");
+        assertEquals(-15, response.getLoserReward().getScoreChange(), "Loser should lose 15 score");
+    }
+
+    @Test
+    void testSettleMatch_CasualWin_ShouldUpdateExpOnly() {
+        // Given
+        MatchSettlementRequest request = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_2)
+                .modeType("CASUAL")
+                .build();
+
+        // When
+        MatchSettlementResponse response = rankingService.settleMatch(request);
+
+        // Then
+        assertNotNull(response);
+
+        // Verify winner rewards (CASUAL mode: no score change)
+        assertEquals(20, response.getWinnerReward().getExpChange(), "Winner should get 20 exp");
+        assertEquals(0, response.getWinnerReward().getScoreChange(), "Casual mode should not change score");
+
+        // Verify loser rewards
+        assertEquals(5, response.getLoserReward().getExpChange(), "Loser should get 5 exp");
+        assertEquals(0, response.getLoserReward().getScoreChange(), "Casual mode should not change score");
+    }
+
+    @Test
+    void testSettleMatch_Idempotency_ShouldNotUpdateTwice() {
+        // Given
+        MatchSettlementRequest request = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_2)
+                .modeType("RANKED")
+                .build();
+
+        // When: First settlement
+        MatchSettlementResponse firstResponse = rankingService.settleMatch(request);
+
+        // When: Second settlement with same matchId
+        MatchSettlementResponse secondResponse = rankingService.settleMatch(request);
+
+        // Then: Second response should be empty (idempotent)
+        assertNotNull(secondResponse);
+        assertNull(secondResponse.getWinnerReward(), "Second settlement should not have winner reward");
+        assertNull(secondResponse.getLoserReward(), "Second settlement should not have loser reward");
+
+        // Verify first response has rewards
+        assertNotNull(firstResponse.getWinnerReward());
+        assertNotNull(firstResponse.getLoserReward());
+    }
+
+    @Test
+    void testSettleMatch_LevelUp_ShouldUpdateLevel() {
+        // Given: Settle multiple matches to accumulate exp
+        for (int i = 0; i < 3; i++) {
+            MatchSettlementRequest request = MatchSettlementRequest.builder()
+                    .matchId(TEST_MATCH_ID_1 + i)
+                    .winnerId(TEST_USER_ID_1)
+                    .loserId(TEST_USER_ID_2)
+                    .modeType("RANKED")
+                    .build();
+            rankingService.settleMatch(request);
+        }
+
+        // When: Get player profile
+        PlayerProfileResponse profile = rankingService.getPlayerProfile(TEST_USER_ID_1);
+
+        // Then: Player should have leveled up (3 wins * 50 exp = 150 exp > 100 exp required for level 2)
+        assertNotNull(profile);
+        assertTrue(profile.getLevel() >= 2, "Player should be at least level 2 after 150 exp");
+        assertTrue(profile.getExp() >= 100, "Player should have at least 100 exp");
+    }
+
+    @Test
+    void testGetPlayerProfile_ShouldReturnComprehensiveProfile() {
+        // Given: Settle some matches first
+        MatchSettlementRequest request1 = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_2)
+                .modeType("RANKED")
+                .build();
+        rankingService.settleMatch(request1);
+
+        MatchSettlementRequest request2 = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_2)
+                .winnerId(TEST_USER_ID_2)
+                .loserId(TEST_USER_ID_1)
+                .modeType("RANKED")
+                .build();
+        rankingService.settleMatch(request2);
+
+        // When
+        PlayerProfileResponse profile = rankingService.getPlayerProfile(TEST_USER_ID_1);
+
+        // Then
+        assertNotNull(profile);
+        assertEquals(TEST_USER_ID_1, profile.getUserId());
+        assertNotNull(profile.getLevel(), "Level should not be null");
+        assertNotNull(profile.getExp(), "Exp should not be null");
+        assertTrue(profile.getExp() > 0, "Exp should be greater than 0");
+        assertEquals(2, profile.getTotalGames(), "Should have played 2 games");
+        assertNotNull(profile.getWinRate(), "Win rate should not be null");
+        assertEquals("50.0%", profile.getWinRate(), "Win rate should be 50%");
+
+        // Verify scores map
+        assertNotNull(profile.getScores());
+        assertTrue(profile.getScores().containsKey("total"), "Should have total score");
+        assertTrue(profile.getScores().containsKey("daily"), "Should have daily score");
+
+        // Verify ranks map
+        assertNotNull(profile.getRanks());
+        assertTrue(profile.getRanks().containsKey("TOTAL"), "Should have TOTAL rank");
+        assertNotNull(profile.getRanks().get("TOTAL").getRank(), "Should have rank position");
+    }
+
+    @Test
+    void testGetLeaderboard_ShouldReturnTopPlayers() {
+        // Given: Create multiple players with different scores
+        settleMultipleMatches();
+
+        // When
+        LeaderboardPageResponse leaderboard = rankingService.getLeaderboard("TOTAL", 1, 50, TEST_USER_ID_1);
+
+        // Then
+        assertNotNull(leaderboard);
+        assertEquals("TOTAL", leaderboard.getScope());
+        assertNotNull(leaderboard.getTopList());
+        assertTrue(leaderboard.getTopList().size() > 0, "Should have at least one player in leaderboard");
+
+        // Verify top list is sorted by score (descending)
+        List<LeaderboardEntryResponse> topList = leaderboard.getTopList();
+        for (int i = 0; i < topList.size() - 1; i++) {
+            assertTrue(topList.get(i).getScore() >= topList.get(i + 1).getScore(),
+                    "Leaderboard should be sorted by score descending");
+        }
+
+        // Verify ranks are assigned correctly (1-based)
+        for (int i = 0; i < topList.size(); i++) {
+            assertEquals(i + 1, topList.get(i).getRank(), "Rank should be 1-based and sequential");
+        }
+
+        // Verify current user's entry
+        assertNotNull(leaderboard.getMe(), "Should have current user's entry");
+        assertEquals(TEST_USER_ID_1, leaderboard.getMe().getUserId());
+    }
+
+    @Test
+    void testGetLeaderboard_InvalidScope_ShouldReturnEmpty() {
+        // When
+        LeaderboardPageResponse leaderboard = rankingService.getLeaderboard("INVALID", 1, 50, null);
+
+        // Then
+        assertNotNull(leaderboard);
+        assertEquals("INVALID", leaderboard.getScope());
+        assertTrue(leaderboard.getTopList().isEmpty(), "Invalid scope should return empty list");
+        assertEquals(0, leaderboard.getTotalPlayers());
+    }
+
+    @Test
+    void testGetRankingRules_ShouldReturnAllRules() {
+        // When
+        RankingRulesResponse rules = rankingService.getRankingRules();
+
+        // Then
+        assertNotNull(rules);
+
+        // Verify exp rules
+        assertNotNull(rules.getExpRules());
+        assertTrue(rules.getExpRules().size() >= 6, "Should have at least 6 exp rules");
+        assertTrue(rules.getExpRules().stream().anyMatch(r ->
+                "RANKED".equals(r.getModeType()) && "WIN".equals(r.getMatchResult()) && r.getExpValue() == 50
+        ), "Should have RANKED WIN exp rule");
+
+        // Verify score rules
+        assertNotNull(rules.getScoreRules());
+        assertTrue(rules.getScoreRules().size() >= 3, "Should have at least 3 score rules");
+        assertTrue(rules.getScoreRules().stream().anyMatch(r ->
+                "RANKED".equals(r.getModeType()) && "WIN".equals(r.getMatchResult()) && r.getScoreValue() == 25
+        ), "Should have RANKED WIN score rule");
+
+        // Verify level thresholds
+        assertNotNull(rules.getLevelThresholds());
+        assertTrue(rules.getLevelThresholds().size() >= 3, "Should have at least 3 level thresholds");
+        assertTrue(rules.getLevelThresholds().stream().anyMatch(t ->
+                t.getLevel() == 1 && t.getExpRequired() == 0
+        ), "Should have level 1 threshold");
+
+        // Verify leaderboard configs
+        assertNotNull(rules.getLeaderboards());
+        assertTrue(rules.getLeaderboards().size() >= 4, "Should have at least 4 leaderboards");
+        assertTrue(rules.getLeaderboards().stream().anyMatch(l ->
+                "TOTAL".equals(l.getType())
+        ), "Should have TOTAL leaderboard");
+    }
+
+    @Test
+    void testMultipleLeaderboards_ShouldUpdateAll() {
+        // Given
+        MatchSettlementRequest request = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_2)
+                .modeType("RANKED")
+                .build();
+
+        // When
+        rankingService.settleMatch(request);
+
+        // Then: Verify all leaderboards are updated
+        PlayerProfileResponse profile = rankingService.getPlayerProfile(TEST_USER_ID_1);
+        Map<String, Integer> scores = profile.getScores();
+
+        assertNotNull(scores);
+        assertTrue(scores.containsKey("total"), "Should have TOTAL score");
+        assertTrue(scores.containsKey("daily"), "Should have DAILY score");
+        assertTrue(scores.containsKey("weekly"), "Should have WEEKLY score");
+        assertTrue(scores.containsKey("monthly"), "Should have MONTHLY score");
+        assertTrue(scores.containsKey("seasonal"), "Should have SEASONAL score");
+
+        // All scores should be equal for the first match
+        assertEquals(scores.get("total"), scores.get("daily"), "TOTAL and DAILY should be equal");
+        assertEquals(scores.get("total"), scores.get("weekly"), "TOTAL and WEEKLY should be equal");
+        assertEquals(scores.get("total"), scores.get("monthly"), "TOTAL and MONTHLY should be equal");
+        assertEquals(scores.get("total"), scores.get("seasonal"), "TOTAL and SEASONAL should be equal");
+    }
+
+    @Test
+    void testWinRate_ShouldCalculateCorrectly() {
+        // Given: Win 2, Lose 1
+        MatchSettlementRequest win1 = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_2)
+                .modeType("RANKED")
+                .build();
+        rankingService.settleMatch(win1);
+
+        MatchSettlementRequest win2 = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_2)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_2)
+                .modeType("RANKED")
+                .build();
+        rankingService.settleMatch(win2);
+
+        MatchSettlementRequest loss = MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_3)
+                .winnerId(TEST_USER_ID_2)
+                .loserId(TEST_USER_ID_1)
+                .modeType("RANKED")
+                .build();
+        rankingService.settleMatch(loss);
+
+        // When
+        PlayerProfileResponse profile = rankingService.getPlayerProfile(TEST_USER_ID_1);
+
+        // Then
+        assertNotNull(profile);
+        assertEquals(3, profile.getTotalGames());
+        assertEquals("66.7%", profile.getWinRate(), "Win rate should be 66.7% (2 wins out of 3)");
+    }
+
+    @Test
+    void testRankCalculation_ShouldBeCorrect() {
+        // Given: Create a clear ranking scenario
+        // User 1: 2 wins (50 score)
+        // User 2: 1 win (25 score)
+        // User 3: 0 wins (0 score)
+        rankingService.settleMatch(MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_3)
+                .modeType("RANKED")
+                .build());
+
+        rankingService.settleMatch(MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_2)
+                .winnerId(TEST_USER_ID_1)
+                .loserId(TEST_USER_ID_3)
+                .modeType("RANKED")
+                .build());
+
+        rankingService.settleMatch(MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_3)
+                .winnerId(TEST_USER_ID_2)
+                .loserId(TEST_USER_ID_3)
+                .modeType("RANKED")
+                .build());
+
+        // When
+        PlayerProfileResponse profile1 = rankingService.getPlayerProfile(TEST_USER_ID_1);
+        PlayerProfileResponse profile2 = rankingService.getPlayerProfile(TEST_USER_ID_2);
+        PlayerProfileResponse profile3 = rankingService.getPlayerProfile(TEST_USER_ID_3);
+
+        // Then: Verify ranks
+        assertEquals(1, profile1.getRanks().get("TOTAL").getRank(), "User 1 should be rank 1");
+        assertEquals(2, profile2.getRanks().get("TOTAL").getRank(), "User 2 should be rank 2");
+        assertEquals(3, profile3.getRanks().get("TOTAL").getRank(), "User 3 should be rank 3");
+
+        // Verify scores match ranks
+        assertTrue(profile1.getScores().get("total") > profile2.getScores().get("total"));
+        assertTrue(profile2.getScores().get("total") > profile3.getScores().get("total"));
+    }
+
+    // ==================== Helper Methods ====================
+
+    /**
+     * Settle multiple matches to create test data
+     */
+    private void settleMultipleMatches() {
+        // User 1 wins 3 matches
+        for (int i = 0; i < 3; i++) {
+            rankingService.settleMatch(MatchSettlementRequest.builder()
+                    .matchId(TEST_MATCH_ID_1 + i * 10L)
+                    .winnerId(TEST_USER_ID_1)
+                    .loserId(TEST_USER_ID_2)
+                    .modeType("RANKED")
+                    .build());
+        }
+
+        // User 2 wins 2 matches
+        for (int i = 0; i < 2; i++) {
+            rankingService.settleMatch(MatchSettlementRequest.builder()
+                    .matchId(TEST_MATCH_ID_1 + 100L + i * 10L)
+                    .winnerId(TEST_USER_ID_2)
+                    .loserId(TEST_USER_ID_3)
+                    .modeType("RANKED")
+                    .build());
+        }
+
+        // User 3 wins 1 match
+        rankingService.settleMatch(MatchSettlementRequest.builder()
+                .matchId(TEST_MATCH_ID_1 + 200L)
+                .winnerId(TEST_USER_ID_3)
+                .loserId(TEST_USER_ID_1)
+                .modeType("RANKED")
+                .build());
     }
 }
+
+
