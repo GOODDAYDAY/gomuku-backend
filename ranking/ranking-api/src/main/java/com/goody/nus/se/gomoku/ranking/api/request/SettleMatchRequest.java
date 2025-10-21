@@ -24,12 +24,12 @@ public class SettleMatchRequest {
     private Long matchId;
 
     /** Player A ID */
-    @NotNull(message = "Player A ID cannot be null")
-    private Long playerAId;
+    @NotNull(message = "Player 1 ID cannot be null")
+    private Long player1Id;
 
     /** Player B ID */
-    @NotNull(message = "Player B ID cannot be null")
-    private Long playerBId;
+    @NotNull(message = "Player 2 ID cannot be null")
+    private Long player2Id;
 
     /** Game mode type: RANKED / CASUAL / PRIVATE */
     @NotNull(message = "Mode type cannot be null")
@@ -43,6 +43,6 @@ public class SettleMatchRequest {
     private Long winnerId;
 
     /** Loser ID (can be null if DRAW) */
-    private Long loserID;
+    private Long loserId;
 
 }

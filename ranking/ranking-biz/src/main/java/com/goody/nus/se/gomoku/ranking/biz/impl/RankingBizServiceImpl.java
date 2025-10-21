@@ -54,8 +54,8 @@ public class RankingBizServiceImpl implements RankingService {
                 .collect(Collectors.toMap(LeaderboardRule::getType, it -> it, (a, b) -> a));
 
         // 2️⃣ 对 A 和 B 都结算（winner / loser 各一次）
-        settleForOnePlayer(req, req.getPlayerAId(), whoResult(req, req.getPlayerAId()), isRanked, ruleByType);
-        settleForOnePlayer(req, req.getPlayerBId(), whoResult(req, req.getPlayerBId()), isRanked, ruleByType);
+        settleForOnePlayer(req, req.getPlayer1Id(), whoResult(req, req.getPlayer1Id()), isRanked, ruleByType);
+        settleForOnePlayer(req, req.getPlayer2Id(), whoResult(req, req.getPlayer2Id()), isRanked, ruleByType);
     }
 
     private Level findCurrentLevel(List<Level> levels, int exp) {
