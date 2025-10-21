@@ -4,8 +4,10 @@ import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
+import com.goody.nus.se.gomoku.gomoku.api.request.RestartRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.LeaveRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.response.RestartRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.enums.RoomTypeEnum;
 import com.goody.nus.se.gomoku.gomoku.model.dto.GameRoomDTO;
@@ -13,12 +15,14 @@ import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import com.goody.nus.se.gomoku.gomoku.service.interfaces.IRoomStateService;
+import com.goody.nus.se.gomoku.redis.service.RedisService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -32,6 +36,8 @@ public class RoomCodeServiceImpl implements RoomCodeService {
     @Autowired
     private IRoomStateService roomStateService;
 
+    @Autowired
+    private RedisService redisService;
     private static final int ROOM_TTL_AFTER_ONE_LEFT = 3;
 
     /**
@@ -164,5 +170,28 @@ public class RoomCodeServiceImpl implements RoomCodeService {
                 .status(RoomStatusEnum.MATCHED.getValue())
                 .build();
         return gameRoomService.save(gameRoomDTO);
+    }
+
+    /**
+     * restart room service
+     *
+     * @author LiYuanXing
+     */
+    @Override
+    public RestartRoomResponse restartRoom(RestartRoomRequest request, String playerId) {
+        String roomKey = "room:" + request.getRoomId();
+
+        if (!redisService.exists(roomKey)) {
+            return new RestartRoomResponse("Room not found", "room not found", null);
+        }
+
+        // get current players in the room
+        List<String> players = redisService.lRange(roomKey + ":players", 0, -1);
+        if(!players.contains(playerId)) {
+            return new RestartRoomResponse("notAuthorized", "player not in room", null);
+        }
+
+        redisService.expire(roomKey, 5, TimeUnit.MINUTES);
+        return new RestartRoomResponse("success", "Room restarted successfully", request.getRoomId());
     }
 }
