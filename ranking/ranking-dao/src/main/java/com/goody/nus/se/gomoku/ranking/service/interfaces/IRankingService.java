@@ -54,4 +54,41 @@ public interface IRankingService {
      * @return list of DTO objects
      */
     List<RankingDTO> findAll();
+
+    // ==================== Custom Query Methods ====================
+
+    /**
+     * Find ranking by user ID and leaderboard rule ID
+     *
+     * @param userId user ID
+     * @param leaderboardRuleId leaderboard rule ID
+     * @return ranking DTO or null if not found
+     */
+    RankingDTO findByUserIdAndLeaderboardRuleId(Long userId, Long leaderboardRuleId);
+
+    /**
+     * Find top rankings by leaderboard rule ID (ordered by score desc, updatedTime asc, userId asc)
+     *
+     * @param leaderboardRuleId leaderboard rule ID
+     * @param limit max number of results
+     * @return list of top rankings
+     */
+    List<RankingDTO> findTopByLeaderboardRuleId(Long leaderboardRuleId, int limit);
+
+    /**
+     * Count rankings by leaderboard rule ID
+     *
+     * @param leaderboardRuleId leaderboard rule ID
+     * @return count of rankings
+     */
+    long countByLeaderboardRuleId(Long leaderboardRuleId);
+
+    /**
+     * Count rankings with score greater than specified value
+     *
+     * @param leaderboardRuleId leaderboard rule ID
+     * @param score score threshold
+     * @return count of rankings with higher scores
+     */
+    long countByLeaderboardRuleIdAndScoreGreaterThan(Long leaderboardRuleId, int score);
 }

@@ -54,4 +54,15 @@ public interface IScoreRuleService {
      * @return list of DTO objects
      */
     List<ScoreRuleDTO> findAll();
+
+    // ==================== Custom Query Methods ====================
+
+    /**
+     * Find score rule by mode type and match result
+     *
+     * @param modeType game mode type (RANKED, CASUAL, PRIVATE)
+     * @param matchResult match result (WIN, LOSE, DRAW)
+     * @return score rule DTO or null if not found
+     */
+    ScoreRuleDTO findByModeTypeAndMatchResult(String modeType, String matchResult);
 }

@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.ranking.service.impl;
 
 import com.goody.nus.se.gomoku.common.util.UidGeneratorUtil;
+import com.goody.nus.se.gomoku.ranking.model.dao.RankingDynamicSqlSupport;
 import com.goody.nus.se.gomoku.ranking.model.dao.RankingMapper;
 import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerRankingMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.RankingDTO;
@@ -12,6 +13,11 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static com.goody.nus.se.gomoku.ranking.model.dao.RankingDynamicSqlSupport.currentTotalScore;
+import static com.goody.nus.se.gomoku.ranking.model.dao.RankingDynamicSqlSupport.updatedTime;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
+import static org.mybatis.dynamic.sql.SqlBuilder.isGreaterThan;
 
 /**
  * Service implementation for Ranking
@@ -104,5 +110,56 @@ public class RankingServiceImpl implements IRankingService {
         return entityList.stream()
                 .map(RankingDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    // ==================== Custom Query Methods Implementation ====================
+
+    @Override
+    public RankingDTO findByUserIdAndLeaderboardRuleId(Long userId, Long leaderboardRuleId) {
+        if (userId == null || leaderboardRuleId == null) {
+            return null;
+        }
+        Ranking entity = rankingMapper.selectOne(c ->
+                c.where(RankingDynamicSqlSupport.userId, isEqualTo(userId))
+                        .and(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(leaderboardRuleId))
+                        .limit(1)
+        ).orElse(null);
+        return entity != null ? RankingDTO.fromEntity(entity) : null;
+    }
+
+    @Override
+    public List<RankingDTO> findTopByLeaderboardRuleId(Long leaderboardRuleId, int limit) {
+        if (leaderboardRuleId == null) {
+            return List.of();
+        }
+        List<Ranking> entityList = rankingMapper.select(c ->
+                c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(leaderboardRuleId))
+                        .orderBy(currentTotalScore.descending(), updatedTime, RankingDynamicSqlSupport.userId)
+                        .limit(limit)
+        );
+        return entityList.stream()
+                .map(RankingDTO::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public long countByLeaderboardRuleId(Long leaderboardRuleId) {
+        if (leaderboardRuleId == null) {
+            return 0;
+        }
+        return rankingMapper.count(c ->
+                c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(leaderboardRuleId))
+        );
+    }
+
+    @Override
+    public long countByLeaderboardRuleIdAndScoreGreaterThan(Long leaderboardRuleId, int score) {
+        if (leaderboardRuleId == null) {
+            return 0;
+        }
+        return rankingMapper.count(c ->
+                c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(leaderboardRuleId))
+                        .and(currentTotalScore, isGreaterThan(score))
+        );
     }
 }

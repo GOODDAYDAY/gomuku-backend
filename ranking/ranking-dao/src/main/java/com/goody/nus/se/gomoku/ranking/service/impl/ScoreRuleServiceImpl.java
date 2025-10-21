@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.ranking.service.impl;
 
 import com.goody.nus.se.gomoku.common.util.UidGeneratorUtil;
+import com.goody.nus.se.gomoku.ranking.model.dao.ScoreRuleDynamicSqlSupport;
 import com.goody.nus.se.gomoku.ranking.model.dao.ScoreRuleMapper;
 import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerScoreRuleMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.ScoreRuleDTO;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 /**
  * Service implementation for ScoreRule
@@ -104,5 +107,18 @@ public class ScoreRuleServiceImpl implements IScoreRuleService {
         return entityList.stream()
                 .map(ScoreRuleDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    @Override
+    public ScoreRuleDTO findByModeTypeAndMatchResult(String modeType, String matchResult) {
+        if (modeType == null || matchResult == null) {
+            return null;
+        }
+        ScoreRule entity = scoreRuleMapper.selectOne(c ->
+                c.where(ScoreRuleDynamicSqlSupport.modeType, isEqualTo(modeType))
+                        .and(ScoreRuleDynamicSqlSupport.matchResult, isEqualTo(matchResult))
+                        .limit(1)
+        ).orElse(null);
+        return entity != null ? ScoreRuleDTO.fromEntity(entity) : null;
     }
 }
