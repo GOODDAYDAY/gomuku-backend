@@ -11,8 +11,7 @@ import org.springframework.context.annotation.ComponentScan;
  * @version 1.0, 2025/9/11
  */
 @SpringBootApplication
-@ComponentScan(basePackages = {"com.goody.nus.se.gomoku"})
-@MapperScan(basePackages = {"com.goody.nus.se.gomoku.gomoku.model.dao", "com.goody.nus.se.gomoku.gomoku.model.dao.custom"})
+@MapperScan(basePackages = {"com.goody.nus.se.gomoku.gomoku.model.dao", "com.goody.nus.se.gomoku.gomoku.model.dao.customer"})
 public class TestDbApplication {
 
 }

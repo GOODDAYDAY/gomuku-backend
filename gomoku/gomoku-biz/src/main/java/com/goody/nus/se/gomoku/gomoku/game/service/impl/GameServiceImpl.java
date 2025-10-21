@@ -87,7 +87,10 @@ public class GameServiceImpl implements IGameService {
         GameAction action = buildAction(request, playerId, game);
 
         // 6. Execute validation chain
-        final boolean validate = validateChainHandler.handle(game, action);
+        boolean validate = true;
+        if (action.getType() != ActionType.SURRENDER) {
+            validate = validateChainHandler.handle(game, action);
+        }
         if (!validate) {
             throw new BizException(ErrorCodeEnum.INVALID_GAME_ACTION, action);
         }
