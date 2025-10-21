@@ -6,22 +6,30 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * A ranking data of a player (single record)
+ * Leaderboard Entry Response
+ * Represents a single player's entry in the leaderboard
  *
  * @author chengmuqin
- * @version 1.0, 2025/10/13
+ * @version 1.0, 2025/10/21
  */
-
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-
 public class LeaderboardEntryResponse {
-    private Long userId;
-    private String nickname;
-    private String avatarUrl;
-    private Integer score;
-    private Integer rank;
 
+    /**
+     * Player user ID
+     */
+    private Long userId;
+
+    /**
+     * Player's current score in this leaderboard
+     */
+    private Integer score;
+
+    /**
+     * Player's rank position (1-based, 1 is the highest)
+     */
+    private Integer rank;
 }
