@@ -102,6 +102,19 @@ public class GameDocument {
     private PlayerColor undoProposerColor;
 
     /**
+     * Restart proposer color (null if no pending restart proposal)
+     * Used to track who proposed a restart and validate responses
+     */
+    private PlayerColor restartProposerColor;
+
+    /**
+     * Game count - tracks how many games have been played in this room
+     * Starts at 1 for the first game, increments on each restart
+     */
+    @Builder.Default
+    private Integer gameCount = 1;
+
+    /**
      * Create a new game document for a room
      */
     public static GameDocument createNewGameWithRandomBlack(Long roomId, Long playerId) {
@@ -161,5 +174,68 @@ public class GameDocument {
      */
     public boolean hasPendingUndoProposal() {
         return this.undoProposerColor != null;
+    }
+
+    /**
+     * Clear restart proposal
+     */
+    public void clearRestartProposal() {
+        this.restartProposerColor = null;
+    }
+
+    /**
+     * Check if there's a pending restart proposal
+     */
+    public boolean hasPendingRestartProposal() {
+        return this.restartProposerColor != null;
+    }
+
+    /**
+     * Reset game state for a new game (after archiving to history)
+     *
+     * <p>This method resets the game to initial state while:
+     * <ul>
+     *   <li>Keeping the same roomId and player IDs</li>
+     *   <li>Swapping player colors for fairness</li>
+     *   <li>Incrementing game count</li>
+     *   <li>Clearing all game state and proposals</li>
+     * </ul>
+     *
+     * <p>Call this AFTER archiving the current game to history.
+     */
+    public void resetForNewGame() {
+        long now = System.currentTimeMillis();
+
+        // Swap player colors for fairness
+        Long tempBlackId = this.blackPlayerId;
+        this.blackPlayerId = this.whitePlayerId;
+        this.whitePlayerId = tempBlackId;
+
+        // Reset game state
+        this.currentState = GameStateSnapshot.createEmpty();
+        this.lastAction = null;
+        this.actionHistory = new ArrayList<>();
+
+        // Reset ready status
+        this.blackReady = false;
+        this.whiteReady = false;
+
+        // Reset game status
+        this.status = GameStatus.WAITING;
+
+        // Clear all proposals
+        this.drawProposerColor = null;
+        this.undoProposerColor = null;
+        this.restartProposerColor = null;
+
+        // Increment game count
+        if (this.gameCount == null) {
+            this.gameCount = 1;
+        }
+        this.gameCount++;
+
+        // Update timestamps
+        this.updateTime = now;
+        // Note: We keep the original createTime, only update updateTime
     }
 }

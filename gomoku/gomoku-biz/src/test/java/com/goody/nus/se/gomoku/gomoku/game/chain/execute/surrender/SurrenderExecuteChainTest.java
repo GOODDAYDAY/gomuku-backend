@@ -6,8 +6,12 @@ import com.goody.nus.se.gomoku.gomoku.enums.PlayerColor;
 import com.goody.nus.se.gomoku.gomoku.model.GameAction;
 import com.goody.nus.se.gomoku.gomoku.model.GameStateSnapshot;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
+import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,12 +24,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SurrenderExecuteChainTest {
 
+    @Mock
+    private IGameRoomService gameRoomService;
+
+    @InjectMocks
     private SurrenderExecuteChain chain;
+
     private GameDocument game;
 
     @BeforeEach
     void setUp() {
-        chain = new SurrenderExecuteChain();
+        MockitoAnnotations.openMocks(this);
         game = GameDocument.builder()
                 .roomId(1L)
                 .blackPlayerId(100L)

@@ -7,11 +7,16 @@ import com.goody.nus.se.gomoku.gomoku.api.response.GameStateResponse;
 import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
 import com.goody.nus.se.gomoku.gomoku.enums.PlayerColor;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.TestApplication;
 import com.goody.nus.se.gomoku.gomoku.game.service.IGameService;
 import com.goody.nus.se.gomoku.gomoku.model.Position;
+import com.goody.nus.se.gomoku.gomoku.model.dto.GameRoomDTO;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
+import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameHistoryDocument;
+import com.goody.nus.se.gomoku.gomoku.mongo.repository.GameHistoryRepository;
 import com.goody.nus.se.gomoku.gomoku.mongo.repository.GameRepository;
+import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -45,17 +50,42 @@ class GameServiceImplIntegrationTest {
     private IGameService gameService;
     @Autowired
     private GameRepository gameRepository;
+    @Autowired
+    private GameHistoryRepository gameHistoryRepository;
+    @Autowired
+    private IGameRoomService gameRoomService;
 
     @BeforeEach
     void setUp() {
         // Clean up test data before each test
         gameRepository.findByRoomId(ROOM_ID).ifPresent(game -> gameRepository.delete(game));
+        gameHistoryRepository.deleteByRoomId(ROOM_ID);
+
+        // Create room record in MySQL (required for GameService validation)
+        GameRoomDTO roomDTO = GameRoomDTO.builder()
+                .id(ROOM_ID)
+                .roomCode("TEST-ROOM-9001") // Add room code
+                .player1Id(PLAYER_ID_1)
+                .player2Id(PLAYER_ID_2)
+                .status(RoomStatusEnum.MATCHED.getValue())
+                .type((byte) 0) // Casual game
+                .build();
+
+        // Delete existing record if any
+        if (gameRoomService.findById(ROOM_ID) != null) {
+            gameRoomService.deleteById(ROOM_ID);
+        }
+
+        // Save room record
+        gameRoomService.save(roomDTO);
     }
 
     @AfterEach
     void tearDown() {
         // Clean up test data after each test
         gameRepository.findByRoomId(ROOM_ID).ifPresent(game -> gameRepository.delete(game));
+        gameHistoryRepository.deleteByRoomId(ROOM_ID);
+        gameRoomService.deleteById(ROOM_ID);
     }
 
     // ==================== Complete Game Flow Test ====================
@@ -699,6 +729,164 @@ class GameServiceImplIntegrationTest {
                 .count() >= 4);
     }
 
+    // ==================== RESTART Tests ====================
+
+    @Test
+    @DisplayName("Complete RESTART Flow: Game -> Restart Agree -> New Game")
+    void testCompleteRestartFlow() {
+        // Step 1: Start and finish first game
+        GameStateResponse gameStarted = startGame();
+        Long blackPlayerId = gameStarted.getBlackPlayerId();
+        Long whitePlayerId = gameStarted.getWhitePlayerId();
+
+        // Play moves to create a winning condition (Black wins)
+        playMove(7, 7, blackPlayerId);
+        playMove(6, 7, whitePlayerId);
+        playMove(7, 8, blackPlayerId);
+        playMove(6, 8, whitePlayerId);
+        playMove(7, 9, blackPlayerId);
+        playMove(6, 9, whitePlayerId);
+        playMove(7, 10, blackPlayerId);
+        playMove(6, 10, whitePlayerId);
+        GameStateResponse winResponse = playMove(7, 11, blackPlayerId);
+
+        // Verify game finished
+        assertEquals(GameStatus.FINISHED, winResponse.getStatus());
+        assertEquals(PlayerColor.BLACK.getValue(), winResponse.getCurrentState().getWinner());
+
+        GameDocument finishedGame = gameRepository.findByRoomId(ROOM_ID).orElseThrow();
+        assertEquals(1, finishedGame.getGameCount());
+
+        // Step 2: White proposes restart
+        GameStateResponse restartProposal = proposeRestart(whitePlayerId);
+        assertEquals(GameStatus.FINISHED, restartProposal.getStatus());
+
+        GameDocument gameWithProposal = gameRepository.findByRoomId(ROOM_ID).orElseThrow();
+        assertEquals(PlayerColor.WHITE, gameWithProposal.getRestartProposerColor());
+
+        // Step 3: Black agrees to restart
+        GameStateResponse restartAgree = agreeRestart(blackPlayerId);
+        assertNotNull(restartAgree);
+
+        // Step 4: Verify game history was archived
+        java.util.List<GameHistoryDocument> history = gameHistoryRepository.findByRoomIdOrderByGameNumberAsc(ROOM_ID);
+        assertEquals(1, history.size());
+
+        GameHistoryDocument firstGame = history.get(0);
+        assertEquals(ROOM_ID, firstGame.getRoomId());
+        assertEquals(1, firstGame.getGameNumber());
+        assertEquals(blackPlayerId, firstGame.getWinnerId());
+        assertEquals("WIN", firstGame.getEndReason());
+
+        // Step 5: Verify game state was reset
+        GameDocument resetGame = gameRepository.findByRoomId(ROOM_ID).orElseThrow();
+        assertEquals(GameStatus.WAITING, resetGame.getStatus());
+        assertEquals(2, resetGame.getGameCount());
+        assertFalse(resetGame.getBlackReady());
+        assertFalse(resetGame.getWhiteReady());
+        assertNull(resetGame.getRestartProposerColor());
+
+        // Step 6: Verify colors were swapped
+        assertEquals(whitePlayerId, resetGame.getBlackPlayerId());
+        assertEquals(blackPlayerId, resetGame.getWhitePlayerId());
+
+        // Step 7: Start and play second game
+        GameStateResponse secondGameStarted = startGame();
+        assertEquals(GameStatus.PLAYING, secondGameStarted.getStatus());
+        assertEquals(whitePlayerId, secondGameStarted.getBlackPlayerId());
+        assertEquals(blackPlayerId, secondGameStarted.getWhitePlayerId());
+
+        // Play moves in second game (colors swapped)
+        GameStateResponse move1 = playMove(5, 5, whitePlayerId);
+        assertEquals(PlayerColor.WHITE, move1.getCurrentState().getCurrentTurn());
+    }
+
+    @Test
+    @DisplayName("RESTART Disagree: Game remains finished")
+    void testRestartDisagree() {
+        // Step 1: Play game to completion
+        GameStateResponse gameStarted = startGame();
+        Long blackPlayerId = gameStarted.getBlackPlayerId();
+        Long whitePlayerId = gameStarted.getWhitePlayerId();
+
+        // Play to finish
+        playMove(7, 7, blackPlayerId);
+        playMove(6, 7, whitePlayerId);
+        playMove(7, 8, blackPlayerId);
+        playMove(6, 8, whitePlayerId);
+        playMove(7, 9, blackPlayerId);
+        playMove(6, 9, whitePlayerId);
+        playMove(7, 10, blackPlayerId);
+        playMove(6, 10, whitePlayerId);
+        playMove(7, 11, blackPlayerId);
+
+        // Step 2: Black proposes restart
+        proposeRestart(blackPlayerId);
+
+        GameDocument gameWithProposal = gameRepository.findByRoomId(ROOM_ID).orElseThrow();
+        assertEquals(PlayerColor.BLACK, gameWithProposal.getRestartProposerColor());
+
+        // Step 3: White disagrees
+        GameStateResponse disagreeResponse = disagreeRestart(whitePlayerId);
+        assertEquals(GameStatus.FINISHED, disagreeResponse.getStatus());
+
+        // Step 4: Verify game remains finished and proposal is cleared
+        GameDocument finalGame = gameRepository.findByRoomId(ROOM_ID).orElseThrow();
+        assertEquals(GameStatus.FINISHED, finalGame.getStatus());
+        assertEquals(1, finalGame.getGameCount());
+        assertNull(finalGame.getRestartProposerColor());
+
+        // Step 5: Verify NO history was archived
+        java.util.List<GameHistoryDocument> history = gameHistoryRepository.findByRoomIdOrderByGameNumberAsc(ROOM_ID);
+        assertEquals(0, history.size());
+    }
+
+    @Test
+    @DisplayName("Multiple RESTART cycles: 3 games in same room")
+    void testMultipleRestarts() {
+        for (int gameNum = 1; gameNum <= 3; gameNum++) {
+            // Start game
+            GameStateResponse gameStarted = startGame();
+            Long currentBlack = gameStarted.getBlackPlayerId();
+            Long currentWhite = gameStarted.getWhitePlayerId();
+
+            // Play to win
+            playMove(7, 7, currentBlack);
+            playMove(6, 7, currentWhite);
+            playMove(7, 8, currentBlack);
+            playMove(6, 8, currentWhite);
+            playMove(7, 9, currentBlack);
+            playMove(6, 9, currentWhite);
+            playMove(7, 10, currentBlack);
+            playMove(6, 10, currentWhite);
+            playMove(7, 11, currentBlack);
+
+            // Verify game finished
+            GameDocument finishedGame = gameRepository.findByRoomId(ROOM_ID).orElseThrow();
+            assertEquals(GameStatus.FINISHED, finishedGame.getStatus());
+            assertEquals(gameNum, finishedGame.getGameCount());
+
+            // If not last game, restart
+            if (gameNum < 3) {
+                proposeRestart(currentWhite);
+                agreeRestart(currentBlack);
+
+                // Verify history count
+                java.util.List<GameHistoryDocument> history = gameHistoryRepository.findByRoomIdOrderByGameNumberAsc(ROOM_ID);
+                assertEquals(gameNum, history.size());
+            }
+        }
+
+        // Final verification: 2 games in history, 1 active
+        java.util.List<GameHistoryDocument> finalHistory = gameHistoryRepository.findByRoomIdOrderByGameNumberAsc(ROOM_ID);
+        assertEquals(2, finalHistory.size());
+        assertEquals(1, finalHistory.get(0).getGameNumber());
+        assertEquals(2, finalHistory.get(1).getGameNumber());
+
+        GameDocument currentGame = gameRepository.findByRoomId(ROOM_ID).orElseThrow();
+        assertEquals(3, currentGame.getGameCount());
+    }
+
     // ==================== Helper Methods ====================
 
     /**
@@ -829,6 +1017,45 @@ class GameServiceImplIntegrationTest {
                 .type(ActionType.UNDO_DISAGREE)
                 .build();
         return gameService.executeAction(ROOM_ID, playerId, undoDisagree);
+    }
+
+    /**
+     * Helper method to propose a restart
+     *
+     * @param playerId ID of the player proposing the restart
+     * @return GameStateResponse after the restart proposal is executed
+     */
+    private GameStateResponse proposeRestart(Long playerId) {
+        GomokuActionRequest restart = GomokuActionRequest.builder()
+                .type(ActionType.RESTART)
+                .build();
+        return gameService.executeAction(ROOM_ID, playerId, restart);
+    }
+
+    /**
+     * Helper method to agree to a restart
+     *
+     * @param playerId ID of the player agreeing to the restart
+     * @return GameStateResponse after the restart agreement is executed
+     */
+    private GameStateResponse agreeRestart(Long playerId) {
+        GomokuActionRequest restartAgree = GomokuActionRequest.builder()
+                .type(ActionType.RESTART_AGREE)
+                .build();
+        return gameService.executeAction(ROOM_ID, playerId, restartAgree);
+    }
+
+    /**
+     * Helper method to disagree with a restart
+     *
+     * @param playerId ID of the player disagreeing with the restart
+     * @return GameStateResponse after the restart disagreement is executed
+     */
+    private GameStateResponse disagreeRestart(Long playerId) {
+        GomokuActionRequest restartDisagree = GomokuActionRequest.builder()
+                .type(ActionType.RESTART_DISAGREE)
+                .build();
+        return gameService.executeAction(ROOM_ID, playerId, restartDisagree);
     }
 
     // ==================== Verification Helper Methods ====================

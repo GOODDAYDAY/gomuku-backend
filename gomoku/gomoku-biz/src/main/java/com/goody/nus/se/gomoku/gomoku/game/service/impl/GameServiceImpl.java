@@ -4,6 +4,7 @@ import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.gomoku.api.request.GomokuActionRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.GameStateResponse;
+import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
 import com.goody.nus.se.gomoku.gomoku.enums.PlayerColor;
 import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
@@ -53,7 +54,16 @@ public class GameServiceImpl implements IGameService {
     public GameStateResponse executeAction(Long roomId, Long playerId, GomokuActionRequest request) {
         // 1. Check if room exists in database
         GameRoomDTO roomDTO = gameRoomService.findById(roomId);
-        if (roomDTO == null || roomDTO.getStatus() == RoomStatusEnum.FINISHED.getValue()) {
+        if (roomDTO == null) {
+            throw new BizException(ErrorCodeEnum.GAME_NOT_FOUND, roomId);
+        }
+
+        // Allow RESTART-related actions even when room is FINISHED
+        boolean isRestartAction = request.getType() == ActionType.RESTART
+                || request.getType() == ActionType.RESTART_AGREE
+                || request.getType() == ActionType.RESTART_DISAGREE;
+
+        if (!isRestartAction && roomDTO.getStatus() == RoomStatusEnum.FINISHED.getValue()) {
             throw new BizException(ErrorCodeEnum.GAME_NOT_FOUND, roomId);
         }
 
