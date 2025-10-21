@@ -1,10 +1,7 @@
 package com.goody.nus.se.gomoku.ranking.biz.service.impl;
 
 import com.goody.nus.se.gomoku.ranking.TestDbApplication;
-import com.goody.nus.se.gomoku.ranking.api.request.SettleMatchRequest;
-import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
-import com.goody.nus.se.gomoku.ranking.biz.RankingService;
 import com.goody.nus.se.gomoku.ranking.model.dto.*;
 import com.goody.nus.se.gomoku.ranking.service.interfaces.*;
 import org.junit.jupiter.api.*;

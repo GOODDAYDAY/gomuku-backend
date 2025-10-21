@@ -1,48 +1,87 @@
 package com.goody.nus.se.gomoku.ranking.biz;
 
-import com.goody.nus.se.gomoku.ranking.api.request.SettleMatchRequest;
-import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
-import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
-import com.goody.nus.se.gomoku.ranking.api.response.MatchRecordResponse;
-import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
+import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
+import com.goody.nus.se.gomoku.ranking.api.response.*;
 
 import java.util.List;
 
 /**
- * Ranking Service Interface
- * Author: chengmuqin
- * @version 1.1, 2025/10/20
+ * Ranking Business Service Interface
+ * Provides core ranking functionalities including match settlement, player profile queries,
+ * leaderboard management, and rule configuration
+ *
+ * @author chengmuqin
+ * @version 2.0, 2025/10/21
  */
 public interface RankingService {
 
     /**
-     * Settle a completed match (calculate score, exp, level, etc.)
+     * Settle a completed match
+     * <p>
+     * Calculates and updates player rankings, scores, and experience based on match results.
+     * Supports different game modes (RANKED, CASUAL, PRIVATE) with corresponding reward rules.
+     * <p>
+     * This method ensures idempotency by checking if a match has already been settled.
+     *
+     * @param request Match settlement request containing match details and participants
+     * @return Settlement response with detailed reward information for both players
      */
-    void settleMatch(SettleMatchRequest request);
+    MatchSettlementResponse settleMatch(MatchSettlementRequest request);
 
     /**
-     * Get a player's profile (level, exp, win rate, etc.)
+     * Get comprehensive player profile
+     * <p>
+     * Returns player's complete information including:
+     * - Basic info: level, exp, win rate, total games
+     * - Progress: exp to next level, progress percentage
+     * - Scores: current scores across all leaderboards
+     * - Ranks: current ranks in DAILY/MONTHLY/SEASONAL/TOTAL leaderboards
+     *
+     * @param userId Player user ID
+     * @return Player profile response with comprehensive information
      */
     PlayerProfileResponse getPlayerProfile(Long userId);
 
     /**
-     * LEGACY: Get leaderboard without user context (used by older front-end)
-     * e.g. return top 50 players only
-     */
-    @Deprecated // ✅ 标记为旧接口
-    List<LeaderboardEntryResponse> getLeaderboard(String scope, int page, int size);
-
-    /**
-     * ✅ Recommended: Get leaderboard + include current user's own rank info
-     * @param scope   DAILY / MONTHLY / SEASONAL / TOTAL
-     * @param page
-     * @param size
-     * @param userId  current logged-in user's id for `me` block
+     * Get leaderboard with optional user rank
+     * <p>
+     * Returns top players in specified leaderboard scope (DAILY, MONTHLY, SEASONAL).
+     * If userId is provided, also includes the current user's rank information even if
+     * they are not in the top rankings.
+     *
+     * @param scope  Leaderboard type (DAILY, MONTHLY, SEASONAL)
+     * @param page   Page number (1-based)
+     * @param size   Page size (max 50 recommended)
+     * @param userId Current user ID (optional, for including user's own rank)
+     * @return Leaderboard page response with top players and optional user rank
      */
     LeaderboardPageResponse getLeaderboard(String scope, int page, int size, Long userId);
 
     /**
-     * Get player's match history (for showing in profile)
+     * Get all ranking rules configuration
+     * <p>
+     * Returns complete rule configuration including:
+     * - Experience rules: exp rewards for different modes and results
+     * - Score rules: score changes for ranked matches
+     * - Level thresholds: exp required for each level
+     * - Leaderboard configs: active leaderboard periods and types
+     * <p>
+     * Frontend can use this to calculate and display expected rewards before match settlement.
+     *
+     * @return Ranking rules response with all configuration data
+     */
+    RankingRulesResponse getRankingRules();
+
+    /**
+     * Get player's match history
+     * <p>
+     * Returns paginated match history for a specific player, optionally filtered by game mode.
+     *
+     * @param userId   Player user ID
+     * @param modeType Game mode type (RANKED, CASUAL, PRIVATE), null for all modes
+     * @param page     Page number (1-based)
+     * @param size     Page size
+     * @return List of match record responses
      */
     List<MatchRecordResponse> getMatchHistory(Long userId, String modeType, int page, int size);
 }

@@ -1,381 +1,444 @@
 package com.goody.nus.se.gomoku.ranking.biz.impl;
 
+import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
+import com.goody.nus.se.gomoku.ranking.api.response.*;
 import com.goody.nus.se.gomoku.ranking.biz.RankingService;
-import com.goody.nus.se.gomoku.ranking.api.request.SettleMatchRequest;
-import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
-import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
-import com.goody.nus.se.gomoku.ranking.api.response.MatchRecordResponse;
-import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
-import com.goody.nus.se.gomoku.ranking.model.dao.*;
-import com.goody.nus.se.gomoku.ranking.model.entity.*;
-import com.goody.nus.se.gomoku.ranking.model.entity.LeaderboardRule;
-import com.goody.nus.se.gomoku.ranking.model.entity.Ranking;
-import jakarta.annotation.Resource;
+import com.goody.nus.se.gomoku.ranking.model.dto.*;
+import com.goody.nus.se.gomoku.ranking.service.interfaces.*;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
-
 
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
-
-import static org.mybatis.dynamic.sql.SqlBuilder.*;
-
+/**
+ * Ranking Business Service Implementation
+ * Provides comprehensive ranking management with high cohesion and low coupling design
+ *
+ * <p>Core Responsibilities:
+ * - Match settlement with idempotency guarantee
+ * - Player profile aggregation across multiple dimensions
+ * - Leaderboard management for different time scopes
+ * - Rule configuration exposure for frontend calculation
+ *
+ * <p>Design Principles:
+ * - High Cohesion: Each method focuses on a single business concern
+ * - Low Coupling: Uses DAO Service interfaces instead of direct Mapper access
+ * - Code Reuse: Common logic extracted to private utility methods
+ * - Data Consistency: Transactional boundaries clearly defined
+ *
+ * @author chengmuqin
+ * @version 2.0, 2025/10/21
+ */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class RankingBizServiceImpl implements RankingService {
 
-    @Resource private LeaderboardRuleMapper leaderboardRuleMapper;
-    @Resource private RankingMapper rankingMapper;
-    @Resource private ScoreMapper scoreMapper;
-    @Resource private ScoreRuleMapper scoreRuleMapper;
-    @Resource private LevelRuleMapper levelRuleMapper;
-    @Resource private LevelMapper levelMapper;
+    private final ILeaderboardRuleService leaderboardRuleService;
+    private final IRankingService rankingService;
+    private final IScoreService scoreService;
+    private final IScoreRuleService scoreRuleService;
+    private final ILevelRuleService levelRuleService;
+    private final ILevelService levelService;
 
-    /**
-     * 结算一场比赛（对双方都结算）
-     */
+    // ==================== Public API Methods ====================
+
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void settleMatch(SettleMatchRequest req) {
-        boolean isRanked = "RANKED".equalsIgnoreCase(req.getModeType());
+    public MatchSettlementResponse settleMatch(MatchSettlementRequest request) {
+        log.info("Starting match settlement: matchId={}, winnerId={}, loserId={}, modeType={}",
+                request.getMatchId(), request.getWinnerId(), request.getLoserId(), request.getModeType());
 
-        // 1️⃣ 获取当前有效的排行榜配置（daily/monthly/seasonal/total）
-        int now = (int) (System.currentTimeMillis() / 1000);
-        List<LeaderboardRule> activeRules = leaderboardRuleMapper.select(c ->
-                c.where(LeaderboardRuleDynamicSqlSupport.startTime, isLessThanOrEqualTo(now))
-                        .and(LeaderboardRuleDynamicSqlSupport.endTime, isGreaterThanOrEqualTo(now))
-        );
+        // 1. Idempotency check: Prevent duplicate settlement
+        if (isMatchAlreadySettled(request.getMatchId())) {
+            log.warn("Match already settled, skipping: matchId={}", request.getMatchId());
+            return buildAlreadySettledResponse(request);
+        }
+
+        // 2. Determine match result type
+        boolean isDraw = request.getWinnerId() == null && request.getLoserId() == null;
+        boolean isRanked = "RANKED".equalsIgnoreCase(request.getModeType());
+
+        // 3. Get active leaderboard rules
+        Map<String, LeaderboardRuleDTO> activeRules = getActiveLeaderboardRules();
         if (activeRules.isEmpty()) {
-            throw new RuntimeException("No active leaderboard_rule found for now");
+            throw new IllegalStateException("No active leaderboard rules found");
         }
-        Map<String, LeaderboardRule> ruleByType = activeRules.stream()
-                .collect(Collectors.toMap(LeaderboardRule::getType, it -> it, (a, b) -> a));
 
-        // 2️⃣ 对 A 和 B 都结算（winner / loser 各一次）
-        settleForOnePlayer(req, req.getPlayer1Id(), whoResult(req, req.getPlayer1Id()), isRanked, ruleByType);
-        settleForOnePlayer(req, req.getPlayer2Id(), whoResult(req, req.getPlayer2Id()), isRanked, ruleByType);
-    }
+        // 4. Settle for both players
+        MatchSettlementResponse.PlayerReward winnerReward = null;
+        MatchSettlementResponse.PlayerReward loserReward = null;
+        MatchSettlementResponse.PlayerReward player1Reward = null;
+        MatchSettlementResponse.PlayerReward player2Reward = null;
 
-    private Level findCurrentLevel(List<Level> levels, int exp) {
-        // 默认 Level 0
-        Level current = new Level();
-        current.setId(0L);
-        current.setExpRequired(0);
-
-        for (Level lv : levels) {
-            if (lv.getExpRequired() != null && lv.getExpRequired() <= exp
-                    && lv.getExpRequired() > current.getExpRequired()) {
-                current = lv;
-            }
+        if (isDraw) {
+            // Handle draw: settle for both players with DRAW result
+            player1Reward = settleForPlayer(request.getMatchId(), request.getWinnerId(),
+                    "DRAW", request.getModeType(), isRanked, activeRules);
+            player2Reward = settleForPlayer(request.getMatchId(), request.getLoserId(),
+                    "DRAW", request.getModeType(), isRanked, activeRules);
+        } else {
+            // Handle win/loss: settle for winner and loser separately
+            winnerReward = settleForPlayer(request.getMatchId(), request.getWinnerId(),
+                    "WIN", request.getModeType(), isRanked, activeRules);
+            loserReward = settleForPlayer(request.getMatchId(), request.getLoserId(),
+                    "LOSE", request.getModeType(), isRanked, activeRules);
         }
-        return current;
-    }
 
-    private Level findNextLevel(List<Level> levels, Level current) {
-        return levels.stream()
-                .filter(lv -> lv.getExpRequired() != null && lv.getExpRequired() > current.getExpRequired())
-                .min(Comparator.comparing(Level::getExpRequired))
-                .orElse(null);
-    }
+        // 5. Build and return settlement response
+        MatchSettlementResponse response = MatchSettlementResponse.builder()
+                .matchId(request.getMatchId())
+                .modeType(request.getModeType())
+                .winnerId(request.getWinnerId())
+                .loserId(request.getLoserId())
+                .winnerReward(winnerReward)
+                .loserReward(loserReward)
+                .player1Reward(player1Reward)
+                .player2Reward(player2Reward)
+                .timestamp(System.currentTimeMillis())
+                .build();
 
-    private Integer calcProgress(int exp, Level current, Level next) {
-        if (next == null) return 100;
-        int currBase = current.getExpRequired();
-        int range = next.getExpRequired() - currBase;
-        return (int) (((exp - currBase) * 100.0) / range);
+        log.info("Match settlement completed: matchId={}", request.getMatchId());
+        return response;
     }
-
 
     @Override
     public PlayerProfileResponse getPlayerProfile(Long userId) {
+        log.info("Getting player profile: userId={}", userId);
 
-        // 1) 读取 TOTAL leaderboard_rule
-        LeaderboardRule totalRule = leaderboardRuleMapper.select(c ->
-                c.where(LeaderboardRuleDynamicSqlSupport.type, isEqualTo("TOTAL"))
-        ).stream().findFirst().orElseThrow(() ->
-                new RuntimeException("TOTAL leaderboard_rule not found")
-        );
+        // 1. Get TOTAL leaderboard rule (for permanent stats)
+        LeaderboardRuleDTO totalRule = getTotalLeaderboardRule();
 
-        // 2) 查 TOTAL 对应的 ranking 记录，如果没有则创建一个
-        Ranking ranking = rankingMapper.selectOne(c ->
-                c.where(RankingDynamicSqlSupport.userId, isEqualTo(userId))
-                        .and(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(totalRule.getId()))
-        ).orElseGet(() -> {
-            Ranking r = new Ranking();
-            r.setUserId(userId);
-            r.setLeaderboardRuleId(totalRule.getId());
-            r.setTotalExp(0);
-            r.setLevelId(0L); // 从 Level 0 起
-            r.setCurrentTotalScore(0);
-            r.setCreatedTime(LocalDateTime.now());
-            r.setUpdatedTime(LocalDateTime.now());
-            rankingMapper.insertSelective(r);
-            return r;
-        });
+        // 2. Get or create ranking record for TOTAL leaderboard
+        RankingDTO totalRanking = getOrCreateRanking(userId, totalRule.getId());
 
-        int totalExp = Optional.ofNullable(ranking.getTotalExp()).orElse(0);
-        int currentScore = Optional.ofNullable(ranking.getCurrentTotalScore()).orElse(0);
+        // 3. Calculate level and progress information
+        int totalExp = Optional.ofNullable(totalRanking.getTotalExp()).orElse(0);
+        List<LevelDTO> allLevels = levelService.findAll();
+        LevelDTO currentLevel = findLevelByExp(allLevels, totalExp);
+        LevelDTO nextLevel = findNextLevel(allLevels, currentLevel);
 
-        // 3) 查 score 表统计 TOTAL 局数 /胜率
-        List<Score> scoreList = scoreMapper.select(c ->
-                c.where(ScoreDynamicSqlSupport.userId, isEqualTo(userId))
-                        .and(ScoreDynamicSqlSupport.leaderboardRuleId, isEqualTo(totalRule.getId()))
-        );
+        // 4. Calculate win rate and total games from score records
+        List<ScoreDTO> totalScores = scoreService.findByUserIdAndLeaderboardRuleId(userId, totalRule.getId());
 
-        int totalGames = scoreList.size();
-        long wins = scoreList.stream()
-                .filter(s -> "WIN".equalsIgnoreCase(s.getMatchResult()))
-                .count();
+        int totalGames = totalScores.size();
+        long wins = totalScores.stream().filter(s -> "WIN".equalsIgnoreCase(s.getMatchResult())).count();
+        String winRate = totalGames == 0 ? "0%" : String.format("%.1f%%", wins * 100.0 / totalGames);
 
-        String winRate = totalGames == 0 ?
-                "0%" :
-                String.format("%.1f%%", wins * 100.0 / totalGames);
+        // 5. Get scores across all leaderboards
+        Map<String, Integer> scoresMap = getAllLeaderboardScores(userId);
 
-        // 4) 计算等级 & 进度条
-        List<Level> levels = levelMapper.select(c -> c);
-        Level currentLevel = findCurrentLevel(levels, totalExp);
-        Level nextLevel = findNextLevel(levels, currentLevel);
+        // 6. Get ranks across all leaderboards
+        Map<String, PlayerProfileResponse.LeaderboardRank> ranksMap = getAllLeaderboardRanks(userId);
 
-        Integer nextLevelExpRequired = nextLevel == null ? null : nextLevel.getExpRequired();
-        Integer expToNext = nextLevel == null ? 0 : nextLevel.getExpRequired() - totalExp;
-        Integer progressPercent = calcProgress(totalExp, currentLevel, nextLevel);
-
-        // 5) 只展示 TOTAL Score
-        Map<String, Integer> scoresMap = Map.of("total", currentScore);
-
+        // 7. Build and return comprehensive profile
         return PlayerProfileResponse.builder()
                 .userId(userId)
-                .nickname(null)        // TODO: 等 user 服务提供 HTTP 接口后填充
-                .avatarUrl(null)       // TODO: 从 user 服务查
                 .level(currentLevel.getId().intValue())
                 .exp(totalExp)
                 .winRate(winRate)
                 .totalGames(totalGames)
-                .nextLevelExpRequired(nextLevelExpRequired)
-                .expToNext(expToNext)
-                .progressPercent(progressPercent)
+                .nextLevelExpRequired(nextLevel != null ? nextLevel.getExpRequired() : null)
+                .expToNext(nextLevel != null ? nextLevel.getExpRequired() - totalExp : 0)
+                .progressPercent(calculateLevelProgress(totalExp, currentLevel, nextLevel))
                 .scores(scoresMap)
+                .ranks(ranksMap)
                 .build();
-    }
-
-
-    @Override
-    public List<LeaderboardEntryResponse> getLeaderboard(String scope, int page, int size) {
-        return List.of();
     }
 
     @Override
     public LeaderboardPageResponse getLeaderboard(String scope, int page, int size, Long userId) {
-        // 0) 规格化 scope（只支持：DAILY / MONTHLY / SEASONAL）
-        String normalized = (scope == null ? "TOTAL" : scope.trim()).toUpperCase();
-        if (!normalized.equals("DAILY") && !normalized.equals("MONTHLY") && !normalized.equals("SEASONAL")) {
-            // TOTAL 或非法 scope：按照约定，返回空榜
-            return LeaderboardPageResponse.builder()
-                    // 如果 LeaderboardPageResponse 没有 scope 字段，删除这一行即可
-                    .scope(normalized)
-                    .topList(Collections.emptyList())
-                    .me(null)
-                    .totalPlayers(0)
-                    .build();
+        log.info("Getting leaderboard: scope={}, page={}, size={}, userId={}", scope, page, size, userId);
+
+        // 1. Validate and normalize scope
+        String normalizedScope = validateAndNormalizeScope(scope);
+        if (normalizedScope == null) {
+            return buildEmptyLeaderboardResponse(scope);
         }
 
-        // 1) 查找该 scope 对应的有效 leaderboard_rule
-        int now = (int) (System.currentTimeMillis() / 1000);
-        final String finalScope = normalized; // for lambda
-        Optional<LeaderboardRule> optRule = leaderboardRuleMapper.selectOne(c ->
-                c.where(LeaderboardRuleDynamicSqlSupport.type, isEqualTo(finalScope))
-                        .and(LeaderboardRuleDynamicSqlSupport.startTime, isLessThanOrEqualTo(now))
-                        .and(LeaderboardRuleDynamicSqlSupport.endTime, isGreaterThanOrEqualTo(now))
-        );
-        if (optRule.isEmpty()) {
-            throw new RuntimeException("No active leaderboard_rule for scope=" + normalized);
+        // 2. Get active leaderboard rule for the scope
+        int currentTime = (int) (System.currentTimeMillis() / 1000);
+        LeaderboardRuleDTO rule = leaderboardRuleService.findActiveRuleByType(normalizedScope, currentTime);
+        if (rule == null) {
+            throw new IllegalStateException("No active leaderboard rule for scope: " + normalizedScope);
         }
-        Long ruleId = optRule.get().getId();
 
-        // 2) 查询 Top50（忽略 page/size）
-        List<Ranking> topRankings = rankingMapper.select(c ->
-                c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
-                        .orderBy(
-                                RankingDynamicSqlSupport.currentTotalScore.descending(), // 主排序：分数高在前
-                                RankingDynamicSqlSupport.updatedTime,                    // tie-break1：谁先达到
-                                RankingDynamicSqlSupport.userId                          // tie-break2：稳定顺序
-                        )
-                        .limit(50)
-        );
+        Long ruleId = rule.getId();
 
+        // 3. Get top 50 rankings
+        List<RankingDTO> topRankings = rankingService.findTopByLeaderboardRuleId(ruleId, 50);
+
+        // 4. Build top list
         List<LeaderboardEntryResponse> topList = new ArrayList<>(topRankings.size());
-        int rankCounter = 1;
-        for (Ranking r : topRankings) {
-            topList.add(LeaderboardEntryResponse.builder()
-                    .userId(r.getUserId())
-                    .nickname(null) // 等对接 user-service 再填
-                    .avatarUrl(null)
-                    .score(Optional.ofNullable(r.getCurrentTotalScore()).orElse(0))
-                    .rank(rankCounter++)
-                    .build());
+        int rank = 1;
+        for (RankingDTO r : topRankings) {
+            topList.add(buildLeaderboardEntry(r, rank++));
         }
 
-        // 3) me 区块：如果传了 userId 就返回该用户的实时排名（可能在 Top50 外）
-        LeaderboardEntryResponse me = null;
+        // 5. Get current user's rank (if userId provided)
+        LeaderboardEntryResponse meEntry = null;
         if (userId != null) {
-            Optional<Ranking> meRowOpt = rankingMapper.selectOne(c ->
-                    c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
-                            .and(RankingDynamicSqlSupport.userId, isEqualTo(userId))
-            );
-
-            if (meRowOpt.isPresent()) {
-                int myScore = Optional.ofNullable(meRowOpt.get().getCurrentTotalScore()).orElse(0);
-                final int myScoreFinal = myScore; // for lambda
-
-                long higher = rankingMapper.count(c ->
-                        c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
-                                .and(RankingDynamicSqlSupport.currentTotalScore, isGreaterThan(myScoreFinal))
-                );
-
-                me = LeaderboardEntryResponse.builder()
-                        .userId(userId)
-                        .nickname(null)
-                        .avatarUrl(null)
-                        .score(myScore)
-                        .rank((int) higher + 1)
-                        .build();
-            } else {
-                // 没上榜记录：按占位策略返回
-                me = LeaderboardEntryResponse.builder()
-                        .userId(userId)
-                        .nickname(null)
-                        .avatarUrl(null)
-                        .score(0)
-                        .rank(null)
-                        .build();
-            }
+            meEntry = getCurrentUserRank(userId, ruleId);
         }
 
-        // 4) 榜单总人数
-        long totalPlayers = rankingMapper.count(c ->
-                c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
-        );
+        // 6. Get total players count
+        long totalPlayers = rankingService.countByLeaderboardRuleId(ruleId);
 
-        // 5) 组合返回
+        // 7. Build and return response
         return LeaderboardPageResponse.builder()
-                // 如果 LeaderboardPageResponse 没有 scope 字段，删除这一行即可
-                .scope(normalized)
+                .scope(normalizedScope)
                 .topList(topList)
-                .me(me)
+                .me(meEntry)
                 .totalPlayers((int) totalPlayers)
                 .build();
     }
 
+    @Override
+    public RankingRulesResponse getRankingRules() {
+        log.info("Getting ranking rules configuration");
+
+        // 1. Get all experience rules
+        List<LevelRuleDTO> levelRules = levelRuleService.findAll();
+        List<RankingRulesResponse.ExpRule> expRules = levelRules.stream()
+                .map(this::convertToExpRule)
+                .collect(Collectors.toList());
+
+        // 2. Get all score rules
+        List<ScoreRuleDTO> scoreRules = scoreRuleService.findAll();
+        List<RankingRulesResponse.ScoreRule> scoreRuleResponses = scoreRules.stream()
+                .map(this::convertToScoreRule)
+                .collect(Collectors.toList());
+
+        // 3. Get all level thresholds
+        List<LevelDTO> levels = levelService.findAll();
+        // Sort by exp required
+        levels.sort(Comparator.comparing(l -> Optional.ofNullable(l.getExpRequired()).orElse(0)));
+        List<RankingRulesResponse.LevelThreshold> levelThresholds = levels.stream()
+                .map(this::convertToLevelThreshold)
+                .collect(Collectors.toList());
+
+        // 4. Get active leaderboard configurations
+        int now = (int) (System.currentTimeMillis() / 1000);
+        List<LeaderboardRuleDTO> activeLeaderboards = leaderboardRuleService.findActiveRules(now);
+        List<RankingRulesResponse.LeaderboardConfig> leaderboardConfigs = activeLeaderboards.stream()
+                .map(this::convertToLeaderboardConfig)
+                .collect(Collectors.toList());
+
+        return RankingRulesResponse.builder()
+                .expRules(expRules)
+                .scoreRules(scoreRuleResponses)
+                .levelThresholds(levelThresholds)
+                .leaderboards(leaderboardConfigs)
+                .build();
+    }
 
     @Override
     public List<MatchRecordResponse> getMatchHistory(Long userId, String modeType, int page, int size) {
-        return List.of();
+        log.info("Getting match history: userId={}, modeType={}, page={}, size={}", userId, modeType, page, size);
+        // TODO: Implement match history query
+        return Collections.emptyList();
     }
 
-    /** 判断该用户的比赛结果：WIN / LOSE / DRAW */
-    private String whoResult(SettleMatchRequest req, Long userId) {
-        if (req.getWinnerId() == null) return "DRAW";
-        return Objects.equals(req.getWinnerId(), userId) ? "WIN" : "LOSE";
+    // ==================== Private Utility Methods (High Reusability) ====================
+
+    /**
+     * Check if a match has already been settled (idempotency)
+     */
+    private boolean isMatchAlreadySettled(Long matchId) {
+        long count = scoreService.countByMatchId(matchId);
+        return count > 0;
     }
 
-    /** 对单个玩家结算（含 exp + score） */
-    private void settleForOnePlayer(SettleMatchRequest req,
-                                    Long userId,
-                                    String result,
-                                    boolean isRanked,
-                                    Map<String, LeaderboardRule> ruleByType) {
+    /**
+     * Get all active leaderboard rules
+     */
+    private Map<String, LeaderboardRuleDTO> getActiveLeaderboardRules() {
+        int now = (int) (System.currentTimeMillis() / 1000);
+        List<LeaderboardRuleDTO> activeRules = leaderboardRuleService.findActiveRules(now);
+        return activeRules.stream()
+                .collect(Collectors.toMap(LeaderboardRuleDTO::getType, rule -> rule, (a, b) -> a));
+    }
 
-        // 经验变化
-        Integer expChange = queryExpChange(req.getModeType(), result);
-
-        // 积分变化（仅 Ranked 模式有积分变化）
-        Integer scoreChange = isRanked ? queryScoreChange(req.getModeType(), result) : 0;
-
-        for (LeaderboardRule rule : ruleByType.values()) {
-            upsertRankingAndScore(userId, rule, req, result, expChange, scoreChange);
+    /**
+     * Get TOTAL leaderboard rule
+     */
+    private LeaderboardRuleDTO getTotalLeaderboardRule() {
+        LeaderboardRuleDTO rule = leaderboardRuleService.findByType("TOTAL");
+        if (rule == null) {
+            throw new IllegalStateException("TOTAL leaderboard rule not found");
         }
+        return rule;
     }
 
-    /** 查询经验变化 */
-    private Integer queryExpChange(String modeType, String result) {
-        return levelRuleMapper.selectOne(c ->
-                c.where(LevelRuleDynamicSqlSupport.modeType, isEqualTo(modeType))
-                        .and(LevelRuleDynamicSqlSupport.matchResult, isEqualTo(result))
-        ).map(LevelRule::getExpValue).orElse(0);
+    /**
+     * Get or create ranking record for user and leaderboard
+     */
+    private RankingDTO getOrCreateRanking(Long userId, Long leaderboardRuleId) {
+        RankingDTO existing = rankingService.findByUserIdAndLeaderboardRuleId(userId, leaderboardRuleId);
+        if (existing != null) {
+            return existing;
+        }
+        return createNewRanking(userId, leaderboardRuleId);
     }
 
-    /** 查询积分变化 */
-    private Integer queryScoreChange(String modeType, String result) {
-        return scoreRuleMapper.selectOne(c ->
-                c.where(ScoreRuleDynamicSqlSupport.modeType, isEqualTo(modeType))
-                        .and(ScoreRuleDynamicSqlSupport.matchResult, isEqualTo(result))
-        ).map(ScoreRule::getScoreValue).orElse(0);
+    /**
+     * Create a new ranking record
+     */
+    private RankingDTO createNewRanking(Long userId, Long leaderboardRuleId) {
+        RankingDTO newRanking = RankingDTO.builder()
+                .userId(userId)
+                .leaderboardRuleId(leaderboardRuleId)
+                .totalExp(0)
+                .levelId(1L)
+                .currentTotalScore(0)
+                .rankPosition(0)
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build();
+        rankingService.save(newRanking);
+        return newRanking;
     }
 
-    /** 更新排行榜和分数记录 */
-    private void upsertRankingAndScore(Long userId,
-                                       LeaderboardRule lbRule,
-                                       SettleMatchRequest req,
-                                       String result,
-                                       int expChange,
-                                       int scoreChange) {
+    /**
+     * Settle match for a single player
+     */
+    private MatchSettlementResponse.PlayerReward settleForPlayer(
+            Long matchId, Long userId, String matchResult, String modeType,
+            boolean isRanked, Map<String, LeaderboardRuleDTO> activeRules) {
 
-        // 查现有记录
-        Optional<Ranking> opt = rankingMapper.selectOne(c ->
-                c.where(RankingDynamicSqlSupport.userId, isEqualTo(userId))
-                        .and(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(lbRule.getId()))
-        );
+        // 1. Calculate rewards
+        Integer expChange = queryExpChange(modeType, matchResult);
+        Integer scoreChange = isRanked ? queryScoreChange(modeType, matchResult) : 0;
 
-        Ranking rank = opt.orElseGet(() -> {
-            Ranking r = new Ranking();
-            r.setUserId(userId);
-            r.setLeaderboardRuleId(lbRule.getId());
-            r.setTotalExp(0);
-            r.setLevelId(1L);
-            r.setCurrentTotalScore(0);
-            r.setCreatedTime(LocalDateTime.now());
-            r.setUpdatedTime(LocalDateTime.now());
-            rankingMapper.insertSelective(r);
-            return r;
-        });
+        // 2. Get initial state from TOTAL leaderboard
+        LeaderboardRuleDTO totalRule = activeRules.get("TOTAL");
+        RankingDTO beforeRanking = getOrCreateRanking(userId, totalRule.getId());
+        Integer oldLevel = beforeRanking.getLevelId().intValue();
+        Integer oldExp = beforeRanking.getTotalExp();
+        Integer oldScore = beforeRanking.getCurrentTotalScore();
 
-        // 更新经验与等级
-        int newExp = rank.getTotalExp() + expChange;
-        Long newLevel = calcLevelByExp(newExp);
+        // 3. Update all active leaderboards
+        for (LeaderboardRuleDTO rule : activeRules.values()) {
+            upsertRankingAndScore(userId, rule, matchId, matchResult, expChange, scoreChange);
+        }
 
-        // 更新积分
-        int newScore = rank.getCurrentTotalScore() + scoreChange;
+        // 4. Get final state
+        RankingDTO afterRanking = rankingService.findByUserIdAndLeaderboardRuleId(userId, totalRule.getId());
+        if (afterRanking == null) {
+            throw new IllegalStateException("Failed to get ranking after settlement");
+        }
 
-        // 写回 ranking
-        rank.setTotalExp(newExp);
-        rank.setLevelId(newLevel);
-        rank.setCurrentTotalScore(newScore);
-        rank.setUpdatedTime(LocalDateTime.now());
-        rankingMapper.updateByPrimaryKeySelective(rank);
+        Integer newLevel = afterRanking.getLevelId().intValue();
+        Integer newExp = afterRanking.getTotalExp();
+        Integer newScore = afterRanking.getCurrentTotalScore();
 
-        // 写入 score 表（单场记录）
-        Score s = new Score();
-        s.setLeaderboardRuleId(lbRule.getId());
-        s.setUserId(userId);
-        s.setMatchId(req.getMatchId());
-        s.setRuleId(lbRule.getRuleId());
-        s.setScoreChange(scoreChange);
-        s.setFinalScore(newScore);
-        s.setMatchResult(result);
-        s.setCreatedTime(LocalDateTime.now());
-        s.setUpdatedTime(LocalDateTime.now());
-        scoreMapper.insertSelective(s);
+        // 5. Build reward response
+        return MatchSettlementResponse.PlayerReward.builder()
+                .userId(userId)
+                .expChange(expChange)
+                .totalExp(newExp)
+                .scoreChange(scoreChange)
+                .totalScore(newScore)
+                .oldLevel(oldLevel)
+                .newLevel(newLevel)
+                .leveledUp(!oldLevel.equals(newLevel))
+                .build();
     }
 
-    /** 根据累计经验计算等级 */
-    private Long calcLevelByExp(int exp) {
-        List<Level> levels = levelMapper.select(c -> c);
+    /**
+     * Update ranking and insert score record for a leaderboard
+     */
+    private void upsertRankingAndScore(Long userId, LeaderboardRuleDTO lbRule,
+                                       Long matchId, String matchResult,
+                                       int expChange, int scoreChange) {
+        // 1. Get or create ranking
+        RankingDTO ranking = getOrCreateRanking(userId, lbRule.getId());
+
+        // 2. Calculate new values
+        int newExp = ranking.getTotalExp() + expChange;
+        Long newLevel = calculateLevelByExp(newExp);
+        int newScore = ranking.getCurrentTotalScore() + scoreChange;
+
+        // 3. Update ranking
+        ranking.setTotalExp(newExp);
+        ranking.setLevelId(newLevel);
+        ranking.setCurrentTotalScore(newScore);
+        ranking.setUpdatedTime(LocalDateTime.now());
+        rankingService.update(ranking);
+
+        // 4. Insert score record
+        ScoreDTO scoreRecord = ScoreDTO.builder()
+                .leaderboardRuleId(lbRule.getId())
+                .userId(userId)
+                .matchId(matchId)
+                .ruleId(null)
+                .scoreChange(scoreChange)
+                .finalScore(newScore)
+                .matchResult(matchResult)
+                .createdTime(LocalDateTime.now())
+                .updatedTime(LocalDateTime.now())
+                .build();
+        scoreService.save(scoreRecord);
+    }
+
+    /**
+     * Query experience change from level_rule table
+     */
+    private Integer queryExpChange(String modeType, String matchResult) {
+        LevelRuleDTO rule = levelRuleService.findByModeTypeAndMatchResult(modeType, matchResult);
+        return rule != null ? rule.getExpValue() : 0;
+    }
+
+    /**
+     * Query score change from score_rule table
+     */
+    private Integer queryScoreChange(String modeType, String matchResult) {
+        ScoreRuleDTO rule = scoreRuleService.findByModeTypeAndMatchResult(modeType, matchResult);
+        return rule != null ? rule.getScoreValue() : 0;
+    }
+
+    /**
+     * Find level by total experience
+     */
+    private LevelDTO findLevelByExp(List<LevelDTO> levels, int exp) {
+        LevelDTO currentLevel = LevelDTO.builder()
+                .id(1L)
+                .expRequired(0)
+                .build();
+
+        for (LevelDTO lv : levels) {
+            if (lv.getExpRequired() != null && lv.getExpRequired() <= exp
+                    && lv.getExpRequired() > currentLevel.getExpRequired()) {
+                currentLevel = lv;
+            }
+        }
+        return currentLevel;
+    }
+
+    /**
+     * Find next level after current level
+     */
+    private LevelDTO findNextLevel(List<LevelDTO> levels, LevelDTO current) {
+        return levels.stream()
+                .filter(lv -> lv.getExpRequired() != null && lv.getExpRequired() > current.getExpRequired())
+                .min(Comparator.comparing(LevelDTO::getExpRequired))
+                .orElse(null);
+    }
+
+    /**
+     * Calculate level by total experience
+     */
+    private Long calculateLevelByExp(int exp) {
+        List<LevelDTO> levels = levelService.findAll();
         long bestId = 1L;
         int bestReq = Integer.MIN_VALUE;
-        for (Level lv : levels) {
-            if (lv.getExpRequired() != null && lv.getExpRequired() <= exp && lv.getExpRequired() > bestReq) {
+        for (LevelDTO lv : levels) {
+            if (lv.getExpRequired() != null && lv.getExpRequired() <= exp
+                    && lv.getExpRequired() > bestReq) {
                 bestReq = lv.getExpRequired();
                 bestId = lv.getId();
             }
@@ -383,4 +446,193 @@ public class RankingBizServiceImpl implements RankingService {
         return bestId;
     }
 
+    /**
+     * Calculate level progress percentage
+     */
+    private Integer calculateLevelProgress(int exp, LevelDTO current, LevelDTO next) {
+        if (next == null) {
+            return 100;
+        }
+        int currBase = current.getExpRequired();
+        int range = next.getExpRequired() - currBase;
+        return (int) (((exp - currBase) * 100.0) / range);
+    }
+
+    /**
+     * Get scores across all leaderboards for a user
+     */
+    private Map<String, Integer> getAllLeaderboardScores(Long userId) {
+        Map<String, Integer> scoresMap = new HashMap<>();
+        Map<String, LeaderboardRuleDTO> activeRules = getActiveLeaderboardRules();
+
+        for (Map.Entry<String, LeaderboardRuleDTO> entry : activeRules.entrySet()) {
+            String type = entry.getKey();
+            Long ruleId = entry.getValue().getId();
+
+            RankingDTO ranking = rankingService.findByUserIdAndLeaderboardRuleId(userId, ruleId);
+            int score = ranking != null ? Optional.ofNullable(ranking.getCurrentTotalScore()).orElse(0) : 0;
+            scoresMap.put(type.toLowerCase(), score);
+        }
+
+        return scoresMap;
+    }
+
+    /**
+     * Get ranks across all leaderboards for a user
+     */
+    private Map<String, PlayerProfileResponse.LeaderboardRank> getAllLeaderboardRanks(Long userId) {
+        Map<String, PlayerProfileResponse.LeaderboardRank> ranksMap = new HashMap<>();
+        Map<String, LeaderboardRuleDTO> activeRules = getActiveLeaderboardRules();
+
+        for (Map.Entry<String, LeaderboardRuleDTO> entry : activeRules.entrySet()) {
+            String type = entry.getKey();
+            Long ruleId = entry.getValue().getId();
+
+            PlayerProfileResponse.LeaderboardRank rank = calculateUserRank(userId, ruleId, type);
+            ranksMap.put(type, rank);
+        }
+
+        return ranksMap;
+    }
+
+    /**
+     * Calculate user's rank in a specific leaderboard
+     */
+    private PlayerProfileResponse.LeaderboardRank calculateUserRank(Long userId, Long ruleId, String type) {
+        RankingDTO userRanking = rankingService.findByUserIdAndLeaderboardRuleId(userId, ruleId);
+
+        if (userRanking == null) {
+            return PlayerProfileResponse.LeaderboardRank.builder()
+                    .type(type)
+                    .rank(null)
+                    .totalPlayers(0)
+                    .score(0)
+                    .build();
+        }
+
+        int userScore = Optional.ofNullable(userRanking.getCurrentTotalScore()).orElse(0);
+
+        // Count players with higher scores
+        long higherCount = rankingService.countByLeaderboardRuleIdAndScoreGreaterThan(ruleId, userScore);
+
+        // Count total players
+        long totalPlayers = rankingService.countByLeaderboardRuleId(ruleId);
+
+        return PlayerProfileResponse.LeaderboardRank.builder()
+                .type(type)
+                .rank((int) higherCount + 1)
+                .totalPlayers((int) totalPlayers)
+                .score(userScore)
+                .build();
+    }
+
+    /**
+     * Get current user's rank entry for leaderboard
+     */
+    private LeaderboardEntryResponse getCurrentUserRank(Long userId, Long ruleId) {
+        RankingDTO userRanking = rankingService.findByUserIdAndLeaderboardRuleId(userId, ruleId);
+
+        if (userRanking == null) {
+            return LeaderboardEntryResponse.builder()
+                    .userId(userId)
+                    .score(0)
+                    .rank(null)
+                    .build();
+        }
+
+        int userScore = Optional.ofNullable(userRanking.getCurrentTotalScore()).orElse(0);
+        long higherCount = rankingService.countByLeaderboardRuleIdAndScoreGreaterThan(ruleId, userScore);
+
+        return LeaderboardEntryResponse.builder()
+                .userId(userId)
+                .score(userScore)
+                .rank((int) higherCount + 1)
+                .build();
+    }
+
+    /**
+     * Build leaderboard entry from ranking record
+     */
+    private LeaderboardEntryResponse buildLeaderboardEntry(RankingDTO ranking, int rank) {
+        return LeaderboardEntryResponse.builder()
+                .userId(ranking.getUserId())
+                .score(Optional.ofNullable(ranking.getCurrentTotalScore()).orElse(0))
+                .rank(rank)
+                .build();
+    }
+
+    /**
+     * Validate and normalize leaderboard scope
+     */
+    private String validateAndNormalizeScope(String scope) {
+        if (scope == null) {
+            return null;
+        }
+        String normalized = scope.trim().toUpperCase();
+        if (!normalized.matches("DAILY|MONTHLY|SEASONAL|TOTAL")) {
+            return null;
+        }
+        return normalized;
+    }
+
+    /**
+     * Build empty leaderboard response
+     */
+    private LeaderboardPageResponse buildEmptyLeaderboardResponse(String scope) {
+        return LeaderboardPageResponse.builder()
+                .scope(scope)
+                .topList(Collections.emptyList())
+                .me(null)
+                .totalPlayers(0)
+                .build();
+    }
+
+    /**
+     * Build already settled response
+     */
+    private MatchSettlementResponse buildAlreadySettledResponse(MatchSettlementRequest request) {
+        return MatchSettlementResponse.builder()
+                .matchId(request.getMatchId())
+                .modeType(request.getModeType())
+                .winnerId(request.getWinnerId())
+                .loserId(request.getLoserId())
+                .timestamp(System.currentTimeMillis())
+                .build();
+    }
+
+    // ==================== Converter Methods ====================
+
+    private RankingRulesResponse.ExpRule convertToExpRule(LevelRuleDTO levelRule) {
+        return RankingRulesResponse.ExpRule.builder()
+                .modeType(levelRule.getModeType())
+                .matchResult(levelRule.getMatchResult())
+                .expValue(levelRule.getExpValue())
+                .description(levelRule.getDescription())
+                .build();
+    }
+
+    private RankingRulesResponse.ScoreRule convertToScoreRule(ScoreRuleDTO scoreRule) {
+        return RankingRulesResponse.ScoreRule.builder()
+                .modeType(scoreRule.getModeType())
+                .matchResult(scoreRule.getMatchResult())
+                .scoreValue(scoreRule.getScoreValue())
+                .description(scoreRule.getDescription())
+                .build();
+    }
+
+    private RankingRulesResponse.LevelThreshold convertToLevelThreshold(LevelDTO level) {
+        return RankingRulesResponse.LevelThreshold.builder()
+                .level(level.getId().intValue())
+                .expRequired(level.getExpRequired())
+                .build();
+    }
+
+    private RankingRulesResponse.LeaderboardConfig convertToLeaderboardConfig(LeaderboardRuleDTO rule) {
+        return RankingRulesResponse.LeaderboardConfig.builder()
+                .type(rule.getType())
+                .startTime(rule.getStartTime().longValue())
+                .endTime(rule.getEndTime().longValue())
+                .description(rule.getDescription())
+                .build();
+    }
 }
