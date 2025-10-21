@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.ranking.service.impl;
 
 import com.goody.nus.se.gomoku.common.util.UidGeneratorUtil;
+import com.goody.nus.se.gomoku.ranking.model.dao.LevelRuleDynamicSqlSupport;
 import com.goody.nus.se.gomoku.ranking.model.dao.LevelRuleMapper;
 import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerLevelRuleMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.LevelRuleDTO;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 /**
  * Service implementation for LevelRule
@@ -105,4 +108,18 @@ public class LevelRuleServiceImpl implements ILevelRuleService {
                 .map(LevelRuleDTO::fromEntity)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public LevelRuleDTO findByModeTypeAndMatchResult(String modeType, String matchResult) {
+        if (modeType == null || matchResult == null) {
+            return null;
+        }
+        LevelRule entity = levelRuleMapper.selectOne(c ->
+                c.where(LevelRuleDynamicSqlSupport.modeType, isEqualTo(modeType))
+                        .and(LevelRuleDynamicSqlSupport.matchResult, isEqualTo(matchResult))
+                        .limit(1)
+        ).orElse(null);
+        return entity != null ? LevelRuleDTO.fromEntity(entity) : null;
+    }
+
 }

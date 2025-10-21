@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.ranking.service.impl;
 
 import com.goody.nus.se.gomoku.common.util.UidGeneratorUtil;
+import com.goody.nus.se.gomoku.ranking.model.dao.LeaderboardRuleDynamicSqlSupport;
 import com.goody.nus.se.gomoku.ranking.model.dao.LeaderboardRuleMapper;
 import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerLeaderboardRuleMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.LeaderboardRuleDTO;
@@ -12,6 +13,10 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
+import static org.mybatis.dynamic.sql.SqlBuilder.isGreaterThanOrEqualTo;
+import static org.mybatis.dynamic.sql.SqlBuilder.isLessThanOrEqualTo;
 
 /**
  * Service implementation for LeaderboardRule
@@ -104,5 +109,44 @@ public class LeaderboardRuleServiceImpl implements ILeaderboardRuleService {
         return entityList.stream()
                 .map(LeaderboardRuleDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    // ==================== Custom Query Methods Implementation ====================
+
+    @Override
+    public List<LeaderboardRuleDTO> findActiveRules(int currentTime) {
+        List<LeaderboardRule> entityList = leaderboardRuleMapper.select(c ->
+                c.where(LeaderboardRuleDynamicSqlSupport.startTime, isLessThanOrEqualTo(currentTime))
+                        .and(LeaderboardRuleDynamicSqlSupport.endTime, isGreaterThanOrEqualTo(currentTime))
+        );
+        return entityList.stream()
+                .map(LeaderboardRuleDTO::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public LeaderboardRuleDTO findByType(String type) {
+        if (type == null) {
+            return null;
+        }
+        LeaderboardRule entity = leaderboardRuleMapper.selectOne(c ->
+                c.where(LeaderboardRuleDynamicSqlSupport.type, isEqualTo(type))
+                        .limit(1)
+        ).orElse(null);
+        return entity != null ? LeaderboardRuleDTO.fromEntity(entity) : null;
+    }
+
+    @Override
+    public LeaderboardRuleDTO findActiveRuleByType(String type, int currentTime) {
+        if (type == null) {
+            return null;
+        }
+        LeaderboardRule entity = leaderboardRuleMapper.selectOne(c ->
+                c.where(LeaderboardRuleDynamicSqlSupport.type, isEqualTo(type))
+                        .and(LeaderboardRuleDynamicSqlSupport.startTime, isLessThanOrEqualTo(currentTime))
+                        .and(LeaderboardRuleDynamicSqlSupport.endTime, isGreaterThanOrEqualTo(currentTime))
+                        .limit(1)
+        ).orElse(null);
+        return entity != null ? LeaderboardRuleDTO.fromEntity(entity) : null;
     }
 }

@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.ranking.service.impl;
 
 import com.goody.nus.se.gomoku.common.util.UidGeneratorUtil;
+import com.goody.nus.se.gomoku.ranking.model.dao.ScoreDynamicSqlSupport;
 import com.goody.nus.se.gomoku.ranking.model.dao.ScoreMapper;
 import com.goody.nus.se.gomoku.ranking.model.dao.customer.CustomerScoreMapper;
 import com.goody.nus.se.gomoku.ranking.model.dto.ScoreDTO;
@@ -12,6 +13,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
+
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
 
 /**
  * Service implementation for Score
@@ -104,5 +107,31 @@ public class ScoreServiceImpl implements IScoreService {
         return entityList.stream()
                 .map(ScoreDTO::fromEntity)
                 .collect(Collectors.toList());
+    }
+
+    // ==================== Custom Query Methods Implementation ====================
+
+    @Override
+    public List<ScoreDTO> findByUserIdAndLeaderboardRuleId(Long userId, Long leaderboardRuleId) {
+        if (userId == null || leaderboardRuleId == null) {
+            return List.of();
+        }
+        List<Score> entityList = scoreMapper.select(c ->
+                c.where(ScoreDynamicSqlSupport.userId, isEqualTo(userId))
+                        .and(ScoreDynamicSqlSupport.leaderboardRuleId, isEqualTo(leaderboardRuleId))
+        );
+        return entityList.stream()
+                .map(ScoreDTO::fromEntity)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public long countByMatchId(Long matchId) {
+        if (matchId == null) {
+            return 0;
+        }
+        return scoreMapper.count(c ->
+                c.where(ScoreDynamicSqlSupport.matchId, isEqualTo(matchId))
+        );
     }
 }
