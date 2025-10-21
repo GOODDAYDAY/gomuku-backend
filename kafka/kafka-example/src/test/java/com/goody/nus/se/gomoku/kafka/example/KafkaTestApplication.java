@@ -1,5 +1,6 @@
 package com.goody.nus.se.gomoku.kafka.example;
 
+import org.junit.jupiter.api.Disabled;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.ComponentScan;
