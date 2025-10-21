@@ -54,4 +54,23 @@ public interface IScoreService {
      * @return list of DTO objects
      */
     List<ScoreDTO> findAll();
+
+    // ==================== Custom Query Methods ====================
+
+    /**
+     * Find scores by user ID and leaderboard rule ID
+     *
+     * @param userId user ID
+     * @param leaderboardRuleId leaderboard rule ID
+     * @return list of scores
+     */
+    List<ScoreDTO> findByUserIdAndLeaderboardRuleId(Long userId, Long leaderboardRuleId);
+
+    /**
+     * Count scores by match ID (for idempotency check)
+     *
+     * @param matchId match ID
+     * @return count of scores for this match
+     */
+    long countByMatchId(Long matchId);
 }

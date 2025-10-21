@@ -54,4 +54,15 @@ public interface ILevelRuleService {
      * @return list of DTO objects
      */
     List<LevelRuleDTO> findAll();
+
+    // ==================== Custom Query Methods ====================
+
+    /**
+     * Find level rule by mode type and match result
+     *
+     * @param modeType game mode type (RANKED, CASUAL, PRIVATE)
+     * @param matchResult match result (WIN, LOSE, DRAW)
+     * @return level rule DTO or null if not found
+     */
+    LevelRuleDTO findByModeTypeAndMatchResult(String modeType, String matchResult);
 }

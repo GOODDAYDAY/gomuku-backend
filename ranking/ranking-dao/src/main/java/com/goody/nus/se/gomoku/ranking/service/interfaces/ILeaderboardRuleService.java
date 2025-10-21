@@ -54,4 +54,31 @@ public interface ILeaderboardRuleService {
      * @return list of DTO objects
      */
     List<LeaderboardRuleDTO> findAll();
+
+    // ==================== Custom Query Methods ====================
+
+    /**
+     * Find active leaderboard rules by current time
+     *
+     * @param currentTime current Unix timestamp (in seconds)
+     * @return list of active leaderboard rules
+     */
+    List<LeaderboardRuleDTO> findActiveRules(int currentTime);
+
+    /**
+     * Find leaderboard rule by type
+     *
+     * @param type leaderboard type (DAILY, MONTHLY, SEASONAL, TOTAL)
+     * @return leaderboard rule or null if not found
+     */
+    LeaderboardRuleDTO findByType(String type);
+
+    /**
+     * Find active leaderboard rule by type and current time
+     *
+     * @param type leaderboard type
+     * @param currentTime current Unix timestamp (in seconds)
+     * @return active leaderboard rule or null if not found
+     */
+    LeaderboardRuleDTO findActiveRuleByType(String type, int currentTime);
 }
