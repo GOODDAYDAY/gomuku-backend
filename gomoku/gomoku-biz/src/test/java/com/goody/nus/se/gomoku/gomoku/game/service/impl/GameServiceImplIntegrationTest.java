@@ -46,6 +46,7 @@ class GameServiceImplIntegrationTest {
     private static final Long ROOM_ID = 9001L;
     private static final Long PLAYER_ID_1 = 1001L;
     private static final Long PLAYER_ID_2 = 1002L;
+    private static final String ROOM_CODE = "TEST-ROOM-9001";
     @Autowired
     private IGameService gameService;
     @Autowired
@@ -54,6 +55,8 @@ class GameServiceImplIntegrationTest {
     private GameHistoryRepository gameHistoryRepository;
     @Autowired
     private IGameRoomService gameRoomService;
+    @Autowired
+    private com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao roomCodeDao;
 
     @BeforeEach
     void setUp() {
@@ -61,10 +64,15 @@ class GameServiceImplIntegrationTest {
         gameRepository.findByRoomId(ROOM_ID).ifPresent(game -> gameRepository.delete(game));
         gameHistoryRepository.deleteByRoomId(ROOM_ID);
 
+        // Clean up room code in Redis/cache if exists
+        if (roomCodeDao.exists(ROOM_CODE)) {
+            roomCodeDao.deleteRoom(ROOM_CODE);
+        }
+
         // Create room record in MySQL (required for GameService validation)
         GameRoomDTO roomDTO = GameRoomDTO.builder()
                 .id(ROOM_ID)
-                .roomCode("TEST-ROOM-9001") // Add room code
+                .roomCode(ROOM_CODE)
                 .player1Id(PLAYER_ID_1)
                 .player2Id(PLAYER_ID_2)
                 .status(RoomStatusEnum.MATCHED.getValue())
@@ -78,6 +86,9 @@ class GameServiceImplIntegrationTest {
 
         // Save room record
         gameRoomService.save(roomDTO);
+
+        // Create room code in Redis/cache
+        roomCodeDao.createRoomCode(ROOM_CODE, 30);
     }
 
     @AfterEach
@@ -86,6 +97,11 @@ class GameServiceImplIntegrationTest {
         gameRepository.findByRoomId(ROOM_ID).ifPresent(game -> gameRepository.delete(game));
         gameHistoryRepository.deleteByRoomId(ROOM_ID);
         gameRoomService.deleteById(ROOM_ID);
+
+        // Clean up room code in Redis/cache
+        if (roomCodeDao.exists(ROOM_CODE)) {
+            roomCodeDao.deleteRoom(ROOM_CODE);
+        }
     }
 
     // ==================== Complete Game Flow Test ====================

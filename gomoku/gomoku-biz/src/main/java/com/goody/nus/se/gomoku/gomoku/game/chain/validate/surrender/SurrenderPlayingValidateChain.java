@@ -21,7 +21,7 @@ import java.util.List;
 public class SurrenderPlayingValidateChain implements ValidateChain {
     @Override
     public GameStatus validateStatus() {
-        return GameStatus.WAITING;
+        return GameStatus.PLAYING;
     }
 
     @Override

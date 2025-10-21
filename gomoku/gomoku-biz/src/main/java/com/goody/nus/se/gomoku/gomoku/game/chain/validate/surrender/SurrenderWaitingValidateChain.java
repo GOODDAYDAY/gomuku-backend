@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Validates that a player can surrender (only during PLAYING status)
+ * Validates that a player can surrender (only during WAITING status)
  *
  * @author Haotian
  * @version 1.0, 2025/10/14
@@ -21,7 +21,7 @@ import java.util.List;
 public class SurrenderWaitingValidateChain implements ValidateChain {
     @Override
     public GameStatus validateStatus() {
-        return GameStatus.PLAYING;
+        return GameStatus.WAITING;
     }
 
     @Override
@@ -38,6 +38,6 @@ public class SurrenderWaitingValidateChain implements ValidateChain {
 
     @Override
     public int sort() {
-        return 2;
+        return 1;
     }
 }
