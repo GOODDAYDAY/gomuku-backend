@@ -1,5 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.matching.impl;
 
+import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
+import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.CancelMatchResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
@@ -71,19 +73,27 @@ public class MatchServiceImpl implements IMatchService {
             return roomStatus;
         }
 
-        // Step 2: Check if player is already in queue (idempotency check)
+        // Step 2: Check if player is in a different queue (mutual exclusion check)
+        String existingQueue = findPlayerQueue(playerId);
+        if (existingQueue != null && !existingQueue.equalsIgnoreCase(mode)) {
+            log.warn("[Match] Player {} already in {} queue, cannot join {} queue",
+                    playerId, existingQueue, mode);
+            throw new BizException(ErrorCodeEnum.PLAYER_IN_MATCH_QUEUE, existingQueue);
+        }
+
+        // Step 3: Check if player is already in current queue (idempotency check)
         if (isPlayerInQueue(queueKey, playerId)) {
             log.info("[Match] Player {} already in {} queue, returning waiting status", playerId, mode);
             return createWaitingResponse(mode);
         }
 
-        // Step 3: Add player to queue
+        // Step 4: Add player to queue
         addPlayerToQueue(queueKey, playerId);
 
-        // Step 4: Try to match players
+        // Step 5: Try to match players
         MatchResponse response = tryMatchPlayers(queueKey, mode);
 
-        // Step 5: Update queue TTL to prevent stale data
+        // Step 6: Update queue TTL to prevent stale data
         updateQueueExpiration(queueKey);
 
         log.info("[Match] Match request completed for player {} with status: {}", playerId, response.getStatus());
