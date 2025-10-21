@@ -7,8 +7,12 @@ import com.goody.nus.se.gomoku.gomoku.model.GameAction;
 import com.goody.nus.se.gomoku.gomoku.model.GameStateSnapshot;
 import com.goody.nus.se.gomoku.gomoku.model.Position;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
+import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -23,12 +27,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class WinExecuteChainTest {
 
+    @Mock
+    private IGameRoomService gameRoomService;
+
+    @InjectMocks
     private WinExecuteChain chain;
+
     private GameDocument game;
 
     @BeforeEach
     void setUp() {
-        chain = new WinExecuteChain();
+        MockitoAnnotations.openMocks(this);
 
         GameStateSnapshot state = GameStateSnapshot.createEmpty(15);
         state.setCurrentTurn(PlayerColor.BLACK);

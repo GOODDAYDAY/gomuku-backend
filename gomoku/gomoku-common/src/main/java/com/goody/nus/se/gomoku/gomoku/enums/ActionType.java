@@ -51,6 +51,22 @@ public enum ActionType {
     UNDO_DISAGREE,
 
     /**
+     * Player proposes to restart the game (start a new game in same room)
+     * Available only after game is finished
+     */
+    RESTART,
+
+    /**
+     * Player agrees to the restart proposal
+     */
+    RESTART_AGREE,
+
+    /**
+     * Player disagrees with the restart proposal
+     */
+    RESTART_DISAGREE,
+
+    /**
      * Time runs out (system triggered)
      */
     TIMEOUT
