@@ -28,6 +28,11 @@
       <artifactId>gomoku-api</artifactId>
       <version>${revision}</version>
     </dependency>
+    <dependency>
+      <groupId>com.goody.nus.se.gomoku</groupId>
+      <artifactId>redis-client</artifactId>
+      <version>${revision}</version>
+    </dependency>
   </dependencies>
 
   <build>

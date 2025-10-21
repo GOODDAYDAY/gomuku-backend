@@ -2,8 +2,10 @@ package com.goody.nus.se.gomoku.gomoku.room.Service;
 
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
+import com.goody.nus.se.gomoku.gomoku.api.request.RestartRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.LeaveRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.response.RestartRoomResponse;
 
 public interface RoomCodeService {
     String createRoom();
@@ -21,4 +23,12 @@ public interface RoomCodeService {
      * @param roomType room type (0=casual, 1=ranked, 2=private)
      */
     Long saveRoomRecord(String roomCode, Long player1Id, Long player2Id, byte roomType);
+
+    /**
+     * Restart room service
+     *
+     * @param request restart room request
+     * @param playerId player ID
+     */
+    RestartRoomResponse restartRoom(RestartRoomRequest  request, String playerId);
 }

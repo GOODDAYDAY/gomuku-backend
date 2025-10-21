@@ -2,9 +2,11 @@ package com.goody.nus.se.gomoku.gomoku.controller;
 
 import com.goody.nus.se.gomoku.gomoku.api.request.JoinRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.request.LeaveRoomRequest;
+import com.goody.nus.se.gomoku.gomoku.api.request.RestartRoomRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.CreateRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.LeaveRoomResponse;
+import com.goody.nus.se.gomoku.gomoku.api.response.RestartRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,5 +55,15 @@ public class RoomController {
     public ApiResult<LeaveRoomResponse> leaveRoom(@RequestBody LeaveRoomRequest request, @RequestHeader("X-User-Id") String playerId) {
         LeaveRoomResponse response = roomCodeService.leaveRoom(request, playerId);
         return ApiResult.success(response);
+    }
+
+    /**
+     * Restart the room
+     *
+     * @author LiYuanXing
+     */
+    @PostMapping("/restart")
+    public RestartRoomResponse restartRoom(@RequestBody RestartRoomRequest request, @RequestHeader("X-User-Id") String playerId) {
+        return roomCodeService.restartRoom(request, playerId);
     }
 }
