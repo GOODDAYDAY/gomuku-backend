@@ -45,6 +45,7 @@ public enum ErrorCodeEnum {
     PLAYER_NOT_IN_GAME(20001, "Player not in game"),
     INVALID_GAME_ACTION(20002, "Invalid game action"),
     ROOM_NOT_FOUND(20003, "Room not found"),
+    PLAYER_IN_MATCH_QUEUE(20004, "Player is currently in match queue: {0}. Please cancel queue first."),
     ;
 
     private final int errorCode;

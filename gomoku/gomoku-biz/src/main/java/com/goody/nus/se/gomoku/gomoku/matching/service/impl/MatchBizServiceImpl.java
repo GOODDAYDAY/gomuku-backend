@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.matching.service.impl;
 
 import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
+import com.goody.nus.se.gomoku.gomoku.api.response.CancelMatchResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.enums.RoomTypeEnum;
 import com.goody.nus.se.gomoku.gomoku.matching.service.IMatchBizService;
@@ -18,6 +19,15 @@ import java.util.List;
 
 /**
  * Business layer implementation for matching operations
+ *
+ * <p>Follows high cohesion and low coupling principles:
+ * <ul>
+ *   <li>High cohesion: All methods focus on match-related business logic</li>
+ *   <li>Low coupling: Delegates core logic to specialized services (IMatchService, RoomCodeService, etc.)</li>
+ * </ul>
+ *
+ * @author Haotian
+ * @version 1.0, 2025/10/21
  */
 @Service
 @Slf4j
@@ -87,6 +97,20 @@ public class MatchBizServiceImpl implements IMatchBizService {
         roomStateService.initializeGameState(roomId, player1Id, player2Id);
         log.info("[MatchBiz] Initialized game state in MongoDB: roomId={}", roomId);
 
+        return response;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>This is a simple delegation to the match service layer.
+     * No business orchestration needed for cancellation.
+     */
+    @Override
+    public CancelMatchResponse cancelMatch(String playerId) {
+        log.info("[MatchBiz] Canceling match for player: {}", playerId);
+        CancelMatchResponse response = matchService.cancelMatch(playerId);
+        log.info("[MatchBiz] Cancel match completed for player {} with status: {}", playerId, response.getStatus());
         return response;
     }
 }

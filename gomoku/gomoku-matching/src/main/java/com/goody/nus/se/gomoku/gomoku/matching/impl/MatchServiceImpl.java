@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.matching.impl;
 
 import com.goody.nus.se.gomoku.gomoku.api.request.MatchRequest;
+import com.goody.nus.se.gomoku.gomoku.api.response.CancelMatchResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.MatchResponse;
 import com.goody.nus.se.gomoku.gomoku.matching.service.IMatchService;
 import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
@@ -299,5 +300,81 @@ public class MatchServiceImpl implements IMatchService {
 
         log.debug("[Match] Player {} not found in any match queue", playerId);
         return null;
+    }
+
+    /**
+     * Cancel player's current match queue
+     *
+     * <p>Implementation follows high cohesion and low coupling principles:
+     * <ul>
+     *   <li>Reuses {@link #findPlayerQueue(String)} to locate player's queue (DRY principle)</li>
+     *   <li>Encapsulates queue removal logic in private method for better modularity</li>
+     *   <li>Idempotent operation - safe to call multiple times</li>
+     * </ul>
+     *
+     * <p>Cancellation flow:
+     * <ol>
+     *   <li>Find which queue player is in (if any)</li>
+     *   <li>Remove player from that queue</li>
+     *   <li>Return appropriate response based on result</li>
+     * </ol>
+     *
+     * @param playerId player ID
+     * @return CancelMatchResponse with status ("success" or "not_in_queue") and queue mode
+     */
+    @Override
+    public CancelMatchResponse cancelMatch(String playerId) {
+        log.info("[Match] Processing cancel match request for player {}", playerId);
+
+        // Step 1: Find which queue the player is in (reuse existing method)
+        String queueMode = findPlayerQueue(playerId);
+
+        // Step 2: If player not in any queue, return not_in_queue status
+        if (queueMode == null) {
+            log.info("[Match] Player {} not found in any queue, nothing to cancel", playerId);
+            return buildCancelResponse("not_in_queue", "You are not currently in any match queue", null);
+        }
+
+        // Step 3: Remove player from the queue
+        String queueKey = getQueueKey(queueMode);
+        removePlayerFromQueue(queueKey, playerId);
+
+        log.info("[Match] Successfully canceled match for player {} from {} queue", playerId, queueMode);
+        return buildCancelResponse("success", "Successfully canceled match queue", queueMode);
+    }
+
+    /**
+     * Remove player from specified queue
+     *
+     * <p>Helper method to encapsulate queue removal logic.
+     * Maintains single responsibility principle.
+     *
+     * @param queueKey Redis queue key
+     * @param playerId player ID to remove
+     */
+    private void removePlayerFromQueue(String queueKey, String playerId) {
+        boolean removed = redisService.getList(queueKey).remove(playerId);
+        int newQueueSize = redisService.lSize(queueKey);
+        log.debug("[Match] Removed player {} from queue {} (removed: {}, new queue size: {})",
+                playerId, queueKey, removed, newQueueSize);
+    }
+
+    /**
+     * Build cancel match response
+     *
+     * <p>Factory method to construct CancelMatchResponse with consistent structure.
+     * Improves code readability and maintainability.
+     *
+     * @param status    cancellation status ("success" or "not_in_queue")
+     * @param message   descriptive message about the result
+     * @param queueMode queue mode that was canceled (null if not in any queue)
+     * @return constructed CancelMatchResponse
+     */
+    private CancelMatchResponse buildCancelResponse(String status, String message, String queueMode) {
+        return CancelMatchResponse.builder()
+                .status(status)
+                .message(message)
+                .queueMode(queueMode)
+                .build();
     }
 }
