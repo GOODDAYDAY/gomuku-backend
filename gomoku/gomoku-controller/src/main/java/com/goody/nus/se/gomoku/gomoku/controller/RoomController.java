@@ -6,7 +6,6 @@ import com.goody.nus.se.gomoku.gomoku.api.response.CreateRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.LeaveRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.biz.service.IRoomBizService;
-import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,13 +20,26 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.Executor;
 
+/**
+ * Room controller for private room operations
+ *
+ * <p>Provides REST endpoints for:
+ * <ul>
+ *   <li>Creating private rooms</li>
+ *   <li>Joining private rooms</li>
+ *   <li>Leaving rooms</li>
+ * </ul>
+ *
+ * <p>All operations are executed asynchronously using business thread pool.
+ * Uses business layer service (IRoomBizService) for queue validation and orchestration.
+ *
+ * @author LiYuanXing, Haotian
+ * @version 1.0, 2025/10/21
+ */
 @Slf4j
 @RestController
 @RequestMapping("/lobby")
 public class RoomController {
-    @Autowired
-    private RoomCodeService roomCodeService;
-
     @Autowired
     private IRoomBizService roomBizService;
 
@@ -40,16 +52,17 @@ public class RoomController {
      *
      * <p>Endpoint: POST /api/lobby/create-room
      *
+     * <p>Validates that player is not in match queue before creating room.
+     *
      * @param playerId Player ID from request header
      * @return CompletionStage with ApiResult containing room code
-     * @author LiYuanXing
+     * @author LiYuanXing, Haotian
      */
     @PostMapping("/create-room")
     public CompletionStage<ApiResult<CreateRoomResponse>> createRoom(@RequestHeader("X-User-Id") String playerId) {
         return CompletableFuture.supplyAsync(() -> {
             log.info("Create room: playerId={}", playerId);
-            String roomCode = roomCodeService.createRoom();
-            CreateRoomResponse response = new CreateRoomResponse(roomCode);
+            CreateRoomResponse response = roomBizService.createRoom(playerId);
             return ApiResult.success(response);
         }, bizThreadPool);
     }
@@ -59,17 +72,19 @@ public class RoomController {
      *
      * <p>Endpoint: POST /api/lobby/join-room
      *
+     * <p>Validates that player is not in match queue before joining room.
+     *
      * @param request  Join room request containing room code
      * @param playerId Player ID from request header
      * @return CompletionStage with ApiResult containing join status and room info
-     * @author LiYuanXing
+     * @author LiYuanXing, Haotian
      */
     @PostMapping("/join-room")
     public CompletionStage<ApiResult<JoinRoomResponse>> joinRoom(@RequestBody JoinRoomRequest request,
                                                                   @RequestHeader("X-User-Id") String playerId) {
         return CompletableFuture.supplyAsync(() -> {
             log.info("Join room: roomCode={}, playerId={}", request.getRoomCode(), playerId);
-            JoinRoomResponse response = roomCodeService.joinRoom(request, playerId);
+            JoinRoomResponse response = roomBizService.joinRoom(request, playerId);
             return ApiResult.success(response);
         }, bizThreadPool);
     }
