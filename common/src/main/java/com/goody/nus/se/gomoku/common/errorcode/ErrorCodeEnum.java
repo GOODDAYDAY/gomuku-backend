@@ -44,6 +44,7 @@ public enum ErrorCodeEnum {
     GAME_NOT_FOUND(20000, "Game not found"),
     PLAYER_NOT_IN_GAME(20001, "Player not in game"),
     INVALID_GAME_ACTION(20002, "Invalid game action"),
+    ROOM_NOT_FOUND(20003, "Room not found"),
     ;
 
     private final int errorCode;
