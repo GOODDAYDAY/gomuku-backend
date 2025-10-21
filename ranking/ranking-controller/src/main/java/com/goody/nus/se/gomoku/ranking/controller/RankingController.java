@@ -1,6 +1,6 @@
 package com.goody.nus.se.gomoku.ranking.controller;
 
-import com.goody.nus.se.gomoku.ranking.api.RankingService;
+import com.goody.nus.se.gomoku.ranking.biz.RankingService;
 import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.*;
  * test
  *
  * @author chengmuqin
- * @version 1.0, 2025/10/20
- * @since 1.0.0
+ * @version 1.1, 2025/10/20
+ *
  */
 
 @RestController

@@ -1,8 +1,9 @@
 package com.goody.nus.se.gomoku.ranking.biz.impl;
 
-import com.goody.nus.se.gomoku.ranking.api.RankingService;
+import com.goody.nus.se.gomoku.ranking.biz.RankingService;
 import com.goody.nus.se.gomoku.ranking.api.request.SettleMatchRequest;
 import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.MatchRecordResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
 import com.goody.nus.se.gomoku.ranking.model.dao.*;
@@ -12,10 +13,13 @@ import com.goody.nus.se.gomoku.ranking.model.entity.Ranking;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import static org.mybatis.dynamic.sql.SqlBuilder.isEqualTo;
+
 
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
+
 
 import static org.mybatis.dynamic.sql.SqlBuilder.*;
 
@@ -161,6 +165,109 @@ public class RankingBizServiceImpl implements RankingService {
     public List<LeaderboardEntryResponse> getLeaderboard(String scope, int page, int size) {
         return List.of();
     }
+
+    @Override
+    public LeaderboardPageResponse getLeaderboard(String scope, int page, int size, Long userId) {
+        // 0) 规格化 scope（只支持：DAILY / MONTHLY / SEASONAL）
+        String normalized = (scope == null ? "TOTAL" : scope.trim()).toUpperCase();
+        if (!normalized.equals("DAILY") && !normalized.equals("MONTHLY") && !normalized.equals("SEASONAL")) {
+            // TOTAL 或非法 scope：按照约定，返回空榜
+            return LeaderboardPageResponse.builder()
+                    // 如果 LeaderboardPageResponse 没有 scope 字段，删除这一行即可
+                    .scope(normalized)
+                    .topList(Collections.emptyList())
+                    .me(null)
+                    .totalPlayers(0)
+                    .build();
+        }
+
+        // 1) 查找该 scope 对应的有效 leaderboard_rule
+        int now = (int) (System.currentTimeMillis() / 1000);
+        final String finalScope = normalized; // for lambda
+        Optional<LeaderboardRule> optRule = leaderboardRuleMapper.selectOne(c ->
+                c.where(LeaderboardRuleDynamicSqlSupport.type, isEqualTo(finalScope))
+                        .and(LeaderboardRuleDynamicSqlSupport.startTime, isLessThanOrEqualTo(now))
+                        .and(LeaderboardRuleDynamicSqlSupport.endTime, isGreaterThanOrEqualTo(now))
+        );
+        if (optRule.isEmpty()) {
+            throw new RuntimeException("No active leaderboard_rule for scope=" + normalized);
+        }
+        Long ruleId = optRule.get().getId();
+
+        // 2) 查询 Top50（忽略 page/size）
+        List<Ranking> topRankings = rankingMapper.select(c ->
+                c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
+                        .orderBy(
+                                RankingDynamicSqlSupport.currentTotalScore.descending(), // 主排序：分数高在前
+                                RankingDynamicSqlSupport.updatedTime,                    // tie-break1：谁先达到
+                                RankingDynamicSqlSupport.userId                          // tie-break2：稳定顺序
+                        )
+                        .limit(50)
+        );
+
+        List<LeaderboardEntryResponse> topList = new ArrayList<>(topRankings.size());
+        int rankCounter = 1;
+        for (Ranking r : topRankings) {
+            topList.add(LeaderboardEntryResponse.builder()
+                    .userId(r.getUserId())
+                    .nickname(null) // 等对接 user-service 再填
+                    .avatarUrl(null)
+                    .score(Optional.ofNullable(r.getCurrentTotalScore()).orElse(0))
+                    .rank(rankCounter++)
+                    .build());
+        }
+
+        // 3) me 区块：如果传了 userId 就返回该用户的实时排名（可能在 Top50 外）
+        LeaderboardEntryResponse me = null;
+        if (userId != null) {
+            Optional<Ranking> meRowOpt = rankingMapper.selectOne(c ->
+                    c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
+                            .and(RankingDynamicSqlSupport.userId, isEqualTo(userId))
+            );
+
+            if (meRowOpt.isPresent()) {
+                int myScore = Optional.ofNullable(meRowOpt.get().getCurrentTotalScore()).orElse(0);
+                final int myScoreFinal = myScore; // for lambda
+
+                long higher = rankingMapper.count(c ->
+                        c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
+                                .and(RankingDynamicSqlSupport.currentTotalScore, isGreaterThan(myScoreFinal))
+                );
+
+                me = LeaderboardEntryResponse.builder()
+                        .userId(userId)
+                        .nickname(null)
+                        .avatarUrl(null)
+                        .score(myScore)
+                        .rank((int) higher + 1)
+                        .build();
+            } else {
+                // 没上榜记录：按占位策略返回
+                me = LeaderboardEntryResponse.builder()
+                        .userId(userId)
+                        .nickname(null)
+                        .avatarUrl(null)
+                        .score(0)
+                        .rank(null)
+                        .build();
+            }
+        }
+
+        // 4) 榜单总人数
+        long totalPlayers = rankingMapper.count(c ->
+                c.where(RankingDynamicSqlSupport.leaderboardRuleId, isEqualTo(ruleId))
+        );
+
+        // 5) 组合返回
+        return LeaderboardPageResponse.builder()
+                // 如果 LeaderboardPageResponse 没有 scope 字段，删除这一行即可
+                .scope(normalized)
+                .topList(topList)
+                .me(me)
+                .totalPlayers((int) totalPlayers)
+                .build();
+    }
+
 
     @Override
     public List<MatchRecordResponse> getMatchHistory(Long userId, String modeType, int page, int size) {

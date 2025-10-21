@@ -6,7 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 /**
- * Leaderboard entry response
+ * A ranking data of a player (single record)
  *
  * @author chengmuqin
  * @version 1.0, 2025/10/13
