@@ -360,7 +360,7 @@ public class RankingBizServiceImpl implements RankingService {
         s.setLeaderboardRuleId(lbRule.getId());
         s.setUserId(userId);
         s.setMatchId(req.getMatchId());
-        s.setRuleId(null); // 若需追踪规则 id 可填
+        s.setRuleId(lbRule.getRuleId());
         s.setScoreChange(scoreChange);
         s.setFinalScore(newScore);
         s.setMatchResult(result);
