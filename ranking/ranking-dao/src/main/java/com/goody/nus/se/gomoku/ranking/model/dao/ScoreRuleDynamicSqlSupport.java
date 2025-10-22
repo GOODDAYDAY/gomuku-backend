@@ -19,24 +19,73 @@ public final class ScoreRuleDynamicSqlSupport {
 
     /**
      * Database Column Remarks:
-     *   Game mode type
+     *   Rule name (e.g., Standard, Season1, etc.)
      */
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.mode_type")
-    public static final SqlColumn<String> modeType = scoreRule.modeType;
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.rule_name")
+    public static final SqlColumn<String> ruleName = scoreRule.ruleName;
 
     /**
      * Database Column Remarks:
-     *   Match result
+     *   RANKED mode WIN score change
      */
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.match_result")
-    public static final SqlColumn<String> matchResult = scoreRule.matchResult;
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.ranked_win_score")
+    public static final SqlColumn<Integer> rankedWinScore = scoreRule.rankedWinScore;
 
     /**
      * Database Column Remarks:
-     *   Score value change
+     *   RANKED mode LOSE score change
      */
-    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.score_value")
-    public static final SqlColumn<Integer> scoreValue = scoreRule.scoreValue;
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.ranked_lose_score")
+    public static final SqlColumn<Integer> rankedLoseScore = scoreRule.rankedLoseScore;
+
+    /**
+     * Database Column Remarks:
+     *   RANKED mode DRAW score change
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.ranked_draw_score")
+    public static final SqlColumn<Integer> rankedDrawScore = scoreRule.rankedDrawScore;
+
+    /**
+     * Database Column Remarks:
+     *   CASUAL mode WIN score change
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.casual_win_score")
+    public static final SqlColumn<Integer> casualWinScore = scoreRule.casualWinScore;
+
+    /**
+     * Database Column Remarks:
+     *   CASUAL mode LOSE score change
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.casual_lose_score")
+    public static final SqlColumn<Integer> casualLoseScore = scoreRule.casualLoseScore;
+
+    /**
+     * Database Column Remarks:
+     *   CASUAL mode DRAW score change
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.casual_draw_score")
+    public static final SqlColumn<Integer> casualDrawScore = scoreRule.casualDrawScore;
+
+    /**
+     * Database Column Remarks:
+     *   PRIVATE mode WIN score change
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.private_win_score")
+    public static final SqlColumn<Integer> privateWinScore = scoreRule.privateWinScore;
+
+    /**
+     * Database Column Remarks:
+     *   PRIVATE mode LOSE score change
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.private_lose_score")
+    public static final SqlColumn<Integer> privateLoseScore = scoreRule.privateLoseScore;
+
+    /**
+     * Database Column Remarks:
+     *   PRIVATE mode DRAW score change
+     */
+    @Generated(value="org.mybatis.generator.api.MyBatisGenerator", comments="Source field: score_rule.private_draw_score")
+    public static final SqlColumn<Integer> privateDrawScore = scoreRule.privateDrawScore;
 
     /**
      * Database Column Remarks:
@@ -63,11 +112,25 @@ public final class ScoreRuleDynamicSqlSupport {
     public static final class ScoreRule extends AliasableSqlTable<ScoreRule> {
         public final SqlColumn<Long> id = column("id", JDBCType.BIGINT);
 
-        public final SqlColumn<String> modeType = column("mode_type", JDBCType.CHAR);
+        public final SqlColumn<String> ruleName = column("rule_name", JDBCType.VARCHAR);
 
-        public final SqlColumn<String> matchResult = column("match_result", JDBCType.CHAR);
+        public final SqlColumn<Integer> rankedWinScore = column("ranked_win_score", JDBCType.INTEGER);
 
-        public final SqlColumn<Integer> scoreValue = column("score_value", JDBCType.INTEGER);
+        public final SqlColumn<Integer> rankedLoseScore = column("ranked_lose_score", JDBCType.INTEGER);
+
+        public final SqlColumn<Integer> rankedDrawScore = column("ranked_draw_score", JDBCType.INTEGER);
+
+        public final SqlColumn<Integer> casualWinScore = column("casual_win_score", JDBCType.INTEGER);
+
+        public final SqlColumn<Integer> casualLoseScore = column("casual_lose_score", JDBCType.INTEGER);
+
+        public final SqlColumn<Integer> casualDrawScore = column("casual_draw_score", JDBCType.INTEGER);
+
+        public final SqlColumn<Integer> privateWinScore = column("private_win_score", JDBCType.INTEGER);
+
+        public final SqlColumn<Integer> privateLoseScore = column("private_lose_score", JDBCType.INTEGER);
+
+        public final SqlColumn<Integer> privateDrawScore = column("private_draw_score", JDBCType.INTEGER);
 
         public final SqlColumn<String> description = column("description", JDBCType.VARCHAR);
 

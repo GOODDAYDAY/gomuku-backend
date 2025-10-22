@@ -104,26 +104,33 @@ create index idx_match_id
 create index idx_user_id
     on test_ranking.score (user_id);
 
-create table test_ranking.score_rule
+-- Flattened score_rule table
+create table score_rule
 (
-    id           bigint unsigned auto_increment comment 'Primary key'
+    id                  bigint unsigned auto_increment comment 'Primary key'
         primary key,
-    mode_type    enum ('RANKED', 'CASUAL', 'PRIVATE')   not null comment 'Game mode type',
-    match_result enum ('WIN', 'LOSE', 'DRAW')           not null comment 'Match result',
-    score_value  int          default 0                 not null comment 'Score value change',
-    description  varchar(255) default ''                not null comment 'Rule description',
-    created_time datetime     default CURRENT_TIMESTAMP not null comment 'Creation time',
-    updated_time datetime     default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment 'Update time',
-    constraint uniq_score_mode_result
-        unique (mode_type, match_result)
+    rule_name           varchar(64)  not null comment 'Rule name (e.g., Standard, Season1, etc.)',
+
+    -- RANKED mode scores
+    ranked_win_score    int default 0 not null comment 'RANKED mode WIN score change',
+    ranked_lose_score   int default 0 not null comment 'RANKED mode LOSE score change',
+    ranked_draw_score   int default 0 not null comment 'RANKED mode DRAW score change',
+
+    -- CASUAL mode scores
+    casual_win_score    int default 0 not null comment 'CASUAL mode WIN score change',
+    casual_lose_score   int default 0 not null comment 'CASUAL mode LOSE score change',
+    casual_draw_score   int default 0 not null comment 'CASUAL mode DRAW score change',
+
+    -- PRIVATE mode scores
+    private_win_score   int default 0 not null comment 'PRIVATE mode WIN score change',
+    private_lose_score  int default 0 not null comment 'PRIVATE mode LOSE score change',
+    private_draw_score  int default 0 not null comment 'PRIVATE mode DRAW score change',
+
+    description         varchar(255) default '' not null comment 'Rule description',
+    created_time        datetime default CURRENT_TIMESTAMP not null comment 'Creation time',
+    updated_time        datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment 'Update time'
 )
-    comment 'Score rule configuration table' charset = utf8mb4;
-
-create index idx_match_result
-    on test_ranking.score_rule (match_result);
-
-create index idx_mode_type
-    on test_ranking.score_rule (mode_type);
+    comment 'Score rule configuration table (flattened structure for all modes and results)' charset = utf8mb4;
 
 -- ========================================
 -- Ranking System Configuration Data Initialization
@@ -164,19 +171,21 @@ ON DUPLICATE KEY UPDATE exp_value    = VALUES(exp_value),
                         updated_time = NOW();
 
 -- 3. Initialize Score Rules (Score changes for RANKED mode only)
-INSERT INTO score_rule (id, mode_type, match_result, score_value, description, created_time, updated_time)
-VALUES (1, 'RANKED', 'WIN', 25, 'Ranked mode win score increase', NOW(), NOW()),
-       (2, 'RANKED', 'LOSE', -15, 'Ranked mode lose score decrease', NOW(), NOW()),
-       (3, 'RANKED', 'DRAW', 0, 'Ranked mode draw no score change', NOW(), NOW()),
-       (4, 'CASUAL', 'WIN', 0, 'Casual mode win no score change', NOW(), NOW()),
-       (5, 'CASUAL', 'LOSE', 0, 'Casual mode lose no score change', NOW(), NOW()),
-       (6, 'CASUAL', 'DRAW', 0, 'Casual mode draw no score change', NOW(), NOW()),
-       (7, 'PRIVATE', 'WIN', 0, 'Private room win no score change', NOW(), NOW()),
-       (8, 'PRIVATE', 'LOSE', 0, 'Private room lose no score change', NOW(), NOW()),
-       (9, 'PRIVATE', 'DRAW', 0, 'Private room draw no score change', NOW(), NOW())
-ON DUPLICATE KEY UPDATE score_value  = VALUES(score_value),
-                        description  = VALUES(description),
-                        updated_time = NOW();
+INSERT INTO score_rule (
+    id, rule_name,
+    ranked_win_score, ranked_lose_score, ranked_draw_score,
+    casual_win_score, casual_lose_score, casual_draw_score,
+    private_win_score, private_lose_score, private_draw_score,
+    description
+) VALUES (
+ 1, 'Standard',
+ 25, -15, 0,  -- RANKED: win +25, lose -15, draw 0
+ 0, 0, 0,     -- CASUAL: no score change
+ 0, 0, 0,     -- PRIVATE: no score change
+ 'Standard scoring rule used by all leaderboards'
+);
+
+
 
 -- 4. Initialize Leaderboard Rules
 -- Note: Using far future timestamps (year 2099) for permanent leaderboards
