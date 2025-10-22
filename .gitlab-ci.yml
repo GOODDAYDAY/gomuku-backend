@@ -38,6 +38,10 @@ lint:
 
 sca:
   stage: sca
+  variables:
+    # WARNING: For speed you asked to embed the NVD key here.
+    # Consider moving this to GitLab CI/CD protected variables instead.
+    NVD_API_KEY: "7d724e93-8370-47f0-b3a5-74731fbb6484"
   script:
     - "echo '=== SCA: OWASP Dependency-Check ==='"
     - mvn -v

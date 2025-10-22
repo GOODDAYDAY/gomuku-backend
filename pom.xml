@@ -299,6 +299,8 @@
           <format>HTML</format>
           <failBuildOnCVSS>7.0</failBuildOnCVSS>
           <suppressionFiles/>
+          <!-- Use NVD API key from environment to speed downloads -->
+          <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
         </configuration>
       </plugin>
     </plugins>
