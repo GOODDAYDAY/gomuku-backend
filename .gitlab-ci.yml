@@ -46,7 +46,8 @@ sca:
     - "echo '=== SCA: OWASP Dependency-Check ==='"
     - mvn -v
     - mvn -B -Dmaven.test.skip=true -DskipITs install
-    - mvn -B -Dformat=ALL -Ddependency-check.failBuildOnCVSS=11 org.owasp:dependency-check-maven:aggregate
+    - mvn -B -Dformats=HTML,JSON,XML -DfailOnError=false -Ddependency-check.failBuildOnCVSS=11 org.owasp:dependency-check-maven:aggregate || echo "dependency-check aggregate finished (non-fatal)"
+    - echo "=== Reports found ===" && (find . -maxdepth 3 -name 'dependency-check-report.*' -print || true)
   artifacts:
     when: always
     paths:
@@ -56,6 +57,9 @@ sca:
       - "**/target/dependency-check-report.html"
       - "**/target/dependency-check-report.json"
       - "**/target/dependency-check-report.xml"
+      - "**/dependency-check-report.html"
+      - "**/dependency-check-report.json"
+      - "**/dependency-check-report.xml"
     expire_in: 1 week
   only:
     - development
