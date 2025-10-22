@@ -109,3 +109,29 @@ deploy-test:
   only:
     # Trigger only on develop branch changes
     - development
+
+# ------------------------------
+# 4. DAST (OWASP ZAP Baseline)
+# ------------------------------
+dast:
+  stage: dast
+  script:
+    - echo "=== DAST: Starting app stack for scan ==="
+    - docker compose -f docker-compose-test.yml up -d
+    - echo "=== Waiting for gateway on :8083 ==="
+    - |
+      for i in {1..60}; do
+        if curl -sSf http://localhost:8083 >/dev/null; then echo "Gateway up"; break; fi; sleep 5; done
+    - mkdir -p zap
+    - echo "=== Running OWASP ZAP baseline scan ==="
+    - docker run --rm --network host -v "$PWD/zap:/zap/wrk" owasp/zap2docker-stable zap-baseline.py -t http://localhost:8083 -r zap-report.html -x zap-report.xml -m 5 -a
+  after_script:
+    - docker compose -f docker-compose-test.yml down -v
+  artifacts:
+    when: always
+    paths:
+      - zap/zap-report.html
+      - zap/zap-report.xml
+    expire_in: 1 week
+  only:
+    - development
