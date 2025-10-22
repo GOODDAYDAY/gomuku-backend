@@ -10,6 +10,7 @@ import com.goody.nus.se.gomoku.gomoku.api.response.JoinRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.api.response.LeaveRoomResponse;
 import com.goody.nus.se.gomoku.gomoku.biz.service.IRoomBizService;
 import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
+import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
 import com.goody.nus.se.gomoku.gomoku.game.service.IGameService;
 import com.goody.nus.se.gomoku.gomoku.matching.service.IMatchService;
 import com.goody.nus.se.gomoku.gomoku.room.Service.RoomCodeService;
@@ -125,26 +126,47 @@ public class RoomBizServiceImpl implements IRoomBizService {
     @Override
     public LeaveRoomResponse leaveRoom(LeaveRoomRequest request, String playerId) {
         String roomCode = request.getRoomCode();
+        Long roomId = null;
 
-        // Step 1: Query roomId to check if game is active (i.e., room is matched)
-        Long roomId = gameRoomService.findRoomIdByRoomCode(roomCode);
-
-        // Step 2: If roomId exists, it means two players were matched, so send SURRENDER action
-        if (roomId != null) {
-            Long playerIdLong = Long.parseLong(playerId);
-            GomokuActionRequest surrenderRequest = GomokuActionRequest.builder()
-                    .type(ActionType.SURRENDER)
-                    .build();
-
-            log.info("[RoomBiz] Player {} leaving room {}, sending SURRENDER action to game module",
-                    playerId, roomId);
-            gameService.executeAction(roomId, playerIdLong, surrenderRequest);
+        try {
+            roomId = gameRoomService.findRoomIdByRoomCode(roomCode);
+        } catch (Exception e) {
+            log.warn("[RoomBiz] Room {} not found when leaving", roomCode);
         }
 
-        // Step 3: Leave the room in the room module
+        boolean isFinished = false;
+        if (roomId != null) {
+            try {
+                var roomDTO = gameRoomService.findById(roomId);
+                if (roomDTO != null && roomDTO.getStatus() == RoomStatusEnum.FINISHED.getValue()) {
+                    isFinished = true;
+                }
+            } catch (Exception e) {
+                log.warn("[RoomBiz] Unable to query room {} status: {}", roomCode, e.getMessage());
+            }
+        }
+
+        // Only send SURRENDER when the game is not finished
+        if (roomId != null && !isFinished) {
+            try {
+                GomokuActionRequest surrenderRequest = GomokuActionRequest.builder()
+                        .type(ActionType.SURRENDER)
+                        .build();
+                log.info("[RoomBiz] Player {} leaving active room {}, sending SURRENDER", playerId, roomCode);
+                gameService.executeAction(roomId, Long.parseLong(playerId), surrenderRequest);
+            } catch (BizException e) {
+                log.warn("[RoomBiz] Ignore SURRENDER failure for player {} in room {}: {}",
+                        playerId, roomCode, e.getMessage());
+            }
+        } else {
+            log.info("[RoomBiz] Player {} leaving room {} which is already finished or inactive", playerId, roomCode);
+        }
+
+        // Proceed to leave room (always)
         LeaveRoomResponse response = roomCodeService.leaveRoom(request, playerId);
 
-        log.info("[RoomBiz] Player {} left room {}: {}", playerId, roomCode, response.getStatus());
+        log.info("[RoomBiz] Player {} successfully left room {} with status: {}",
+                playerId, roomCode, response.getStatus());
         return response;
     }
 }
