@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.beans.Transient;
 import java.util.List;
 
 /**
@@ -65,6 +64,9 @@ public class MatchBizServiceImpl implements IMatchBizService {
         String mode = request.getMode();
         RoomTypeEnum roomType = "casual".equalsIgnoreCase(mode) ? RoomTypeEnum.CASUAL : RoomTypeEnum.RANKED;
 
+        // Map mode to modeType for ranking system (RANKED, CASUAL, PRIVATE)
+        String modeType = "casual".equalsIgnoreCase(mode) ? "CASUAL" : "RANKED";
+
         Long player1Id = Long.parseLong(players.get(0));
         Long player2Id = Long.parseLong(players.get(1));
 
@@ -94,8 +96,8 @@ public class MatchBizServiceImpl implements IMatchBizService {
         // Step 2: Initialize game state in MongoDB (games collection)
         // This ensures that when clients query game state, the document already exists
         // Note: RoomStateService.initializeGameState() is idempotent, safe to call multiple times
-        roomStateService.initializeGameState(roomId, player1Id, player2Id);
-        log.info("[MatchBiz] Initialized game state in MongoDB: roomId={}", roomId);
+        roomStateService.initializeGameState(roomId, player1Id, player2Id, modeType);
+        log.info("[MatchBiz] Initialized game state in MongoDB: roomId={}, modeType={}", roomId, modeType);
 
         return response;
     }

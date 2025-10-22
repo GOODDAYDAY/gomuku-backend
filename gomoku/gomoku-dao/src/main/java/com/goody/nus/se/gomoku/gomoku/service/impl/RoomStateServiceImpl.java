@@ -52,7 +52,7 @@ public class RoomStateServiceImpl implements IRoomStateService {
      * @throws BizException with INTERNAL_ERROR if persistence fails unexpectedly
      */
     @Override
-    public GameDocument initializeGameState(Long roomId, Long player1Id, Long player2Id) {
+    public GameDocument initializeGameState(Long roomId, Long player1Id, Long player2Id, String modeType) {
         // Check if game state already exists (idempotency)
         GameDocument existingGame = gameRepository.findByRoomId(roomId).orElse(null);
         if (existingGame != null) {
@@ -80,6 +80,7 @@ public class RoomStateServiceImpl implements IRoomStateService {
                 .status(GameStatus.WAITING)
                 .drawProposerColor(null)
                 .undoProposerColor(null)
+                .modeType(modeType)
                 .build();
 
         try {

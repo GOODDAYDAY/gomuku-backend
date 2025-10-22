@@ -90,7 +90,7 @@ class RoomStateServiceImplTest {
         when(gameRepository.save(any(GameDocument.class))).thenReturn(savedDocument);
 
         // Act
-        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id);
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "RANKED");
 
         // Assert
         assertNotNull(result);
@@ -133,7 +133,7 @@ class RoomStateServiceImplTest {
         when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.of(existingDocument));
 
         // Act
-        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id);
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "CASUAL");
 
         // Assert
         assertNotNull(result);
@@ -174,7 +174,7 @@ class RoomStateServiceImplTest {
                 .thenThrow(new DuplicateKeyException("Duplicate key"));
 
         // Act
-        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id);
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "PRIVATE");
 
         // Assert
         assertNotNull(result);
@@ -203,7 +203,7 @@ class RoomStateServiceImplTest {
 
         // Act & Assert
         BizException exception = assertThrows(BizException.class,
-                () -> roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id));
+                () -> roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "CASUAL"));
 
         assertEquals(ErrorCodeEnum.UNKNOWN_ERROR, exception.getErrorCode());
         assertNotNull(exception.getArgs());
@@ -236,7 +236,7 @@ class RoomStateServiceImplTest {
 
         // Act & Assert
         BizException exception = assertThrows(BizException.class,
-                () -> roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id));
+                () -> roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "RANKED"));
 
         assertEquals(ErrorCodeEnum.UNKNOWN_ERROR, exception.getErrorCode());
         assertNotNull(exception.getArgs());
@@ -268,7 +268,7 @@ class RoomStateServiceImplTest {
         });
 
         // Act
-        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id);
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "PRIVATE");
 
         // Assert
         assertNotNull(result.getBlackPlayerId());

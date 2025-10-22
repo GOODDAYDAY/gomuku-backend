@@ -78,7 +78,8 @@ public class GameServiceImpl implements IGameService {
         // 3. Load game document from MongoDB
         GameDocument game = gameRepository.findByRoomId(roomId)
                 // create new game if not found (first action in room)
-                .orElse(GameDocument.createNewGameWithRandomBlack(roomId, playerId));
+                // Default to CASUAL for fallback cases
+                .orElse(GameDocument.createNewGameWithRandomBlack(roomId, playerId, "CASUAL"));
 
         // 4. Validate player belongs to game
         validatePlayer(game, playerId);
@@ -205,6 +206,7 @@ public class GameServiceImpl implements IGameService {
                 .updateTime(game.getUpdateTime())
                 .status(game.getStatus())
                 .drawProposerColor(game.getDrawProposerColor())
+                .modeType(game.getModeType())
                 .build();
     }
 }

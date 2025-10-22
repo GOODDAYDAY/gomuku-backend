@@ -115,9 +115,15 @@ public class GameDocument {
     private Integer gameCount = 1;
 
     /**
+     * Game mode type (RANKED, CASUAL, PRIVATE)
+     * Used for ranking settlement
+     */
+    private String modeType;
+
+    /**
      * Create a new game document for a room
      */
-    public static GameDocument createNewGameWithRandomBlack(Long roomId, Long playerId) {
+    public static GameDocument createNewGameWithRandomBlack(Long roomId, Long playerId, String modeType) {
         long now = System.currentTimeMillis();
         final boolean isBlack = now % 2 == 0;
         return GameDocument.builder()
@@ -135,6 +141,7 @@ public class GameDocument {
                 .status(GameStatus.WAITING)
                 .drawProposerColor(null)
                 .undoProposerColor(null)
+                .modeType(modeType)
                 .build();
     }
 

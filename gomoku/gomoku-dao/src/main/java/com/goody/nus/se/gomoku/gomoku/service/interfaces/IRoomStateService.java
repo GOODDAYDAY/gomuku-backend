@@ -30,6 +30,7 @@ public interface IRoomStateService {
      *   <li>Initial game state (WAITING status)</li>
      *   <li>Empty board and action history</li>
      *   <li>Ready flags set to false</li>
+     *   <li>Game mode type (RANKED, CASUAL, PRIVATE)</li>
      * </ul>
      *
      * <p>This ensures that when a client queries room state via GameService,
@@ -38,8 +39,9 @@ public interface IRoomStateService {
      * @param roomId The room ID (primary key for both MySQL GameRoom and MongoDB GameDocument)
      * @param player1Id First player's user ID
      * @param player2Id Second player's user ID
+     * @param modeType Game mode type (RANKED, CASUAL, PRIVATE)
      * @return The initialized GameDocument
      * @throws com.goody.nus.se.gomoku.common.exception.BizException if initialization fails
      */
-    GameDocument initializeGameState(Long roomId, Long player1Id, Long player2Id);
+    GameDocument initializeGameState(Long roomId, Long player1Id, Long player2Id, String modeType);
 }
