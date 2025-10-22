@@ -86,11 +86,7 @@ public class ValueCheckerAspect {
             }
             LOGGER.error("method invoke exception", e);
             throw e;
-        } catch (Exception e) {
-            LOGGER.error("method invoke exception", e);
-            throw e;
         }
-
     }
 
     /**

@@ -75,6 +75,13 @@ spring:
                 - StripPrefix=0
 
             # ---------- Ranking Service ----------
+            - id: ranking-service-leaderboard
+              uri: http://127.0.0.1:8082
+              predicates:
+                - Path=/api/ranking/leaderboard
+              filters:
+                - StripPrefix=0
+
             - id: ranking-service
               uri: http://127.0.0.1:8082
               predicates:

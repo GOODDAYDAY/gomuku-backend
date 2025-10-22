@@ -64,6 +64,13 @@ spring:
                 - name: AuthenticationFilter
 
             # ---------- Ranking Service ----------
+            - id: ranking-service-leaderboard
+              uri: http://ranking-service:8082
+              predicates:
+                - Path=/api/ranking/leaderboard
+              filters:
+                - StripPrefix=0
+
             - id: ranking-service
               uri: http://ranking-service:8082
               predicates:

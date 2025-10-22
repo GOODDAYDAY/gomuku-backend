@@ -49,10 +49,10 @@ public class UndoAgreeExecuteChain extends ExecuteChain {
         int movesToUndo;
         if (lastMove.getColor() == undoProposer) {
             // Last move was by proposer - they want to undo their own mistake
-            movesToUndo = 1;
+            movesToUndo = 2;
         } else {
             // Last move was by opponent - proposer wants to undo both opponent's move and their own previous move
-            movesToUndo = 2;
+            movesToUndo = 1;
         }
 
         // Validate we have enough moves
