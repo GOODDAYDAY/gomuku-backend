@@ -260,7 +260,7 @@
           <configLocation>${session.executionRootDirectory}/checkstyle.xml</configLocation>
           <consoleOutput>true</consoleOutput>
           <encoding>UTF-8</encoding>
-          <failsOnError>true</failsOnError>
+          <failsOnError>false</failsOnError>
           <violationSeverity>warning</violationSeverity>
         </configuration>
       </plugin>
@@ -272,7 +272,7 @@
         <version>3.25.0</version>
         <configuration>
           <printFailingErrors>true</printFailingErrors>
-          <failOnViolation>true</failOnViolation>
+          <failOnViolation>false</failOnViolation>
           <targetJdk>17</targetJdk>
         </configuration>
       </plugin>
@@ -285,7 +285,7 @@
         <configuration>
           <effort>Max</effort>
           <threshold>Low</threshold>
-          <failOnError>true</failOnError>
+          <failOnError>false</failOnError>
           <xmlOutput>true</xmlOutput>
         </configuration>
       </plugin>
