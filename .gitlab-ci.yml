@@ -23,13 +23,15 @@ variables:
 lint:
   stage: lint
   script:
-    - "echo '=== Lint: PMD (non-failing baseline) ==='"
+    - "echo '=== Lint: PMD (baseline) — pre-building modules for dependency resolution ==='"
     - mvn -v
+    - mvn -B -DskipTests=true -DskipITs install
     - mvn -B -DskipTests=true pmd:pmd
   artifacts:
     when: always
     paths:
       - "**/target/pmd.xml"
+      - "**/target/site/pmd.html"
     expire_in: 1 week
   only:
     - development
