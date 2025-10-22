@@ -1,6 +1,7 @@
 stages:
   # Static checks
   - lint
+  - sca
   # Maven compilation and packaging
   - build-test
   # Dynamic security testing
@@ -29,6 +30,23 @@ lint:
     paths:
       - target/checkstyle-result.xml
       - target/pmd.xml
+    expire_in: 1 week
+  only:
+    - development
+
+sca:
+  stage: sca
+  script:
+    - echo "=== SCA: OWASP Dependency-Check ==="
+    - mvn -v
+    - mvn -B org.owasp:dependency-check-maven:check
+  artifacts:
+    when: always
+    paths:
+      - target/dependency-check-report.html
+      - target/dependency-check-report.json
+      - "**/target/dependency-check-report.html"
+      - "**/target/dependency-check-report.json"
     expire_in: 1 week
   only:
     - development
