@@ -20,8 +20,6 @@ variables:
 # ------------------------------
 # 1. Maven Build Stage
 # ------------------------------
-sintaxfix_placeholder: &echo_lint "echo '=== Lint: Checkstyle + PMD ==='"
-
 lint:
   stage: lint
   script:
