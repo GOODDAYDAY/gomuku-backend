@@ -25,7 +25,7 @@ lint:
   script:
     - "echo '=== Lint: PMD (baseline) — pre-building modules for dependency resolution ==='"
     - mvn -v
-    - mvn -B -DskipTests=true -DskipITs install
+    - mvn -B -Dmaven.test.skip=true -DskipITs install
     - mvn -B -DskipTests=true pmd:pmd
   artifacts:
     when: always
