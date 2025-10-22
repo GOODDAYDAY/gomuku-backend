@@ -41,14 +41,17 @@ sca:
   script:
     - "echo '=== SCA: OWASP Dependency-Check ==='"
     - mvn -v
-    - mvn -B org.owasp:dependency-check-maven:check
+    - mvn -B -Dmaven.test.skip=true -DskipITs install
+    - mvn -B -Dformat=ALL -Ddependency-check.failBuildOnCVSS=11 org.owasp:dependency-check-maven:aggregate
   artifacts:
     when: always
     paths:
       - target/dependency-check-report.html
       - target/dependency-check-report.json
+      - target/dependency-check-report.xml
       - "**/target/dependency-check-report.html"
       - "**/target/dependency-check-report.json"
+      - "**/target/dependency-check-report.xml"
     expire_in: 1 week
   only:
     - development
