@@ -18,7 +18,7 @@ import java.util.List;
  */
 @Slf4j
 @Component
-public class SurrenderValidateChain implements ValidateChain {
+public class SurrenderPlayingValidateChain implements ValidateChain {
     @Override
     public GameStatus validateStatus() {
         return GameStatus.PLAYING;

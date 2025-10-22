@@ -10,6 +10,7 @@ spring:
           auto-create-topics: true
           # Connection configuration
           configuration:
+            enable.auto.commit: true
             # Connection timeout (default: 30000ms)
             connections.max.idle.ms: 540000
             # Request timeout (default: 30000ms)
@@ -27,7 +28,7 @@ spring:
           gameEndConsumer-in-0:
             consumer:
               # Enable auto commit
-              auto-commit-offset: true
+#              enable-auto-commit: true
               # Start from earliest if no offset
               start-offset: earliest
               # Consumer configuration

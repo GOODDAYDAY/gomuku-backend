@@ -4,6 +4,7 @@ import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import com.goody.nus.se.gomoku.common.exception.BizException;
 import com.goody.nus.se.gomoku.gomoku.api.request.GomokuActionRequest;
 import com.goody.nus.se.gomoku.gomoku.api.response.GameStateResponse;
+import com.goody.nus.se.gomoku.gomoku.enums.ActionType;
 import com.goody.nus.se.gomoku.gomoku.enums.GameStatus;
 import com.goody.nus.se.gomoku.gomoku.enums.PlayerColor;
 import com.goody.nus.se.gomoku.gomoku.enums.RoomStatusEnum;
@@ -14,6 +15,7 @@ import com.goody.nus.se.gomoku.gomoku.model.GameAction;
 import com.goody.nus.se.gomoku.gomoku.model.dto.GameRoomDTO;
 import com.goody.nus.se.gomoku.gomoku.mongo.entity.GameDocument;
 import com.goody.nus.se.gomoku.gomoku.mongo.repository.GameRepository;
+import com.goody.nus.se.gomoku.gomoku.room.RoomCodeDao;
 import com.goody.nus.se.gomoku.gomoku.service.interfaces.IGameRoomService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,6 +45,7 @@ public class GameServiceImpl implements IGameService {
     private final ValidateChainHandler validateChainHandler;
     private final ExecuteChainHandler executeChainHandler;
     private final IGameRoomService gameRoomService;
+    private final RoomCodeDao roomCodeDao;
 
     /**
      * {@inheritDoc}
@@ -51,34 +54,54 @@ public class GameServiceImpl implements IGameService {
     public GameStateResponse executeAction(Long roomId, Long playerId, GomokuActionRequest request) {
         // 1. Check if room exists in database
         GameRoomDTO roomDTO = gameRoomService.findById(roomId);
-        if (roomDTO == null || roomDTO.getStatus() == RoomStatusEnum.FINISHED.getValue()) {
+        if (roomDTO == null) {
             throw new BizException(ErrorCodeEnum.GAME_NOT_FOUND, roomId);
         }
 
-        // 2. Load game document from MongoDB
+        // Allow RESTART-related actions even when room is FINISHED
+        boolean isRestartAction = request.getType() == ActionType.RESTART
+                || request.getType() == ActionType.RESTART_AGREE
+                || request.getType() == ActionType.RESTART_DISAGREE;
+
+        if (!isRestartAction && roomDTO.getStatus() == RoomStatusEnum.FINISHED.getValue()) {
+            throw new BizException(ErrorCodeEnum.GAME_NOT_FOUND, roomId);
+        }
+
+        // 2. Extend room code TTL to keep room active during gameplay
+        final boolean roomCodeExist = roomDTO.getRoomCode() != null && roomCodeDao.exists(roomDTO.getRoomCode());
+        if (!roomCodeExist) {
+            throw new BizException(ErrorCodeEnum.ROOM_NOT_FOUND, roomId);
+        }
+        roomCodeDao.updateRoomTTL(roomDTO.getRoomCode(), 20);
+        log.debug("Extended room code TTL: roomCode={}, roomId={}", roomDTO.getRoomCode(), roomId);
+
+        // 3. Load game document from MongoDB
         GameDocument game = gameRepository.findByRoomId(roomId)
                 // create new game if not found (first action in room)
                 .orElse(GameDocument.createNewGameWithRandomBlack(roomId, playerId));
 
-        // 3. Validate player belongs to game
+        // 4. Validate player belongs to game
         validatePlayer(game, playerId);
 
-        // 4. Build action
+        // 5. Build action
         GameAction action = buildAction(request, playerId, game);
 
-        // 5. Execute validation chain
-        final boolean validate = validateChainHandler.handle(game, action);
+        // 6. Execute validation chain
+        boolean validate = true;
+        if (action.getType() != ActionType.SURRENDER) {
+            validate = validateChainHandler.handle(game, action);
+        }
         if (!validate) {
             throw new BizException(ErrorCodeEnum.INVALID_GAME_ACTION, action);
         }
 
-        // 6. Execute execute chain
+        // 7. Execute execute chain
         executeChainHandler.handle(game, action);
 
-        // 7. Save to MongoDB
+        // 8. Save to MongoDB
         gameRepository.save(game);
 
-        // 8. Return response
+        // 9. Return response
         return toResponse(game);
     }
 

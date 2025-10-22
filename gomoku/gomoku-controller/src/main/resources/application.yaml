@@ -47,3 +47,7 @@ redisson:
   single:
     address: redis://redis.goodyhao.me:8200
     database: 0
+logging:
+  level:
+    root: info
+    org.mongodb.driver.cluster: warn

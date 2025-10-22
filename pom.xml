@@ -198,12 +198,38 @@
         </configuration>
       </plugin>
 
+      <!-- Maven Surefire Plugin for running tests -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.2.5</version>
+        <configuration>
+          <!-- Ensure tests are not skipped -->
+          <skipTests>false</skipTests>
+          <!-- Include test patterns -->
+          <includes>
+            <include>**/*Test.java</include>
+            <include>**/*Tests.java</include>
+          </includes>
+          <!-- Exclude disabled tests from counting -->
+          <excludes>
+            <exclude>**/Abstract*.java</exclude>
+          </excludes>
+          <!-- Use module path for Java 9+ -->
+          <useModulePath>false</useModulePath>
+          <!-- Print test summary -->
+          <printSummary>true</printSummary>
+          <!-- Fail build on test failures -->
+          <testFailureIgnore>false</testFailureIgnore>
+        </configuration>
+      </plugin>
+
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>flatten-maven-plugin</artifactId>
         <version>1.6.0</version>
         <configuration>
-          <!-- 保留 parent 中的版本，只在发布时写死 -->
+          <!-- Keep version from parent, only finalize on release -->
           <updatePomFile>true</updatePomFile>
           <flattenMode>resolveCiFriendliesOnly</flattenMode>
         </configuration>

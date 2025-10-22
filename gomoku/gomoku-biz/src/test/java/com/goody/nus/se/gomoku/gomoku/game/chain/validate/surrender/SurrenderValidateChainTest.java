@@ -20,12 +20,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SurrenderValidateChainTest {
 
-    private SurrenderValidateChain chain;
+    private SurrenderPlayingValidateChain chain;
     private GameDocument game;
 
     @BeforeEach
     void setUp() {
-        chain = new SurrenderValidateChain();
+        chain = new SurrenderPlayingValidateChain();
         game = GameDocument.builder()
                 .roomId(1L)
                 .blackPlayerId(100L)

@@ -67,6 +67,13 @@ spring:
                 - StripPrefix=0
                 - name: AuthenticationFilter
 
+            - id: gomoku-communication
+              uri: http://gomoku-service:8080
+              predicates:
+                - Path=/api/communication/**
+              filters:
+                - StripPrefix=0
+
             # ---------- Ranking Service ----------
             - id: ranking-service
               uri: http://127.0.0.1:8082

@@ -27,15 +27,15 @@ public class ApiResult<T> implements Serializable {
     private String errorMsg;
 
     public static <T> ApiResult<T> success() {
-        return new ApiResult<>(true, ErrorCodeEnum.OK.getErrorCode(), null, ErrorCodeEnum.OK.name());
+        return new ApiResult<>(true, ErrorCodeEnum.OK.getErrorCode(), null, ErrorCodeEnum.OK.getMessage());
     }
 
     public static <T> ApiResult<T> success(T data) {
-        return new ApiResult<>(true, ErrorCodeEnum.OK.getErrorCode(), data, ErrorCodeEnum.OK.name());
+        return new ApiResult<>(true, ErrorCodeEnum.OK.getErrorCode(), data, ErrorCodeEnum.OK.getMessage());
     }
 
     public static <T> ApiResult<T> failed(ErrorCodeEnum errorCode) {
-        return new ApiResult<>(false, errorCode.getErrorCode(), null, errorCode.name());
+        return new ApiResult<>(false, errorCode.getErrorCode(), null, errorCode.getMessage());
     }
 
     public static <T> ApiResult<T> failed(int errorCode, String errorMsg) {

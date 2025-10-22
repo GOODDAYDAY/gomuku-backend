@@ -55,4 +55,20 @@ public class RoomCodeDaoImpl implements RoomCodeDao {
         redisService.delete(ROOM_KEY_PREFIX + roomCode + ROOM_PLAYERS_SUFFIX);
         redisService.delete(ROOM_KEY_PREFIX + roomCode + ROOM_STATUS_SUFFIX);
     }
+
+    @Override
+    public String findRoomCodeByPlayerId(String playerId) {
+        // Search all room:*:players keys for the player
+        Iterable<String> keys = redisService.keys(ROOM_KEY_PREFIX + "*" + ROOM_PLAYERS_SUFFIX);
+        for (String key : keys) {
+            List<String> players = redisService.lRange(key, 0, -1);
+            if (players != null && players.contains(playerId)) {
+                // Extract room code from key: "room:{roomCode}:players"
+                String roomCode = key.substring(ROOM_KEY_PREFIX.length(),
+                                                 key.length() - ROOM_PLAYERS_SUFFIX.length());
+                return roomCode;
+            }
+        }
+        return null;
+    }
 }

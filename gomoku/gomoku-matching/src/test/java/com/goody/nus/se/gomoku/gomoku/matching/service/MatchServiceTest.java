@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest(classes = MatchTestApplication.class)
 public class MatchServiceTest {
     @Autowired
-    private MatchService matchService;
+    private IMatchService matchService;
 
     @Autowired
     private RedisService redisService;
@@ -86,5 +86,61 @@ public class MatchServiceTest {
                 assertThat(response.getStatus()).isEqualTo("waiting");
             }
         }
+    }
+
+    /**
+     * Test deduplication: player calls match multiple times (idempotency test)
+     * Verify that duplicate requests are properly handled
+     */
+    @Test
+    void testMatchDeduplication_SinglePlayerMultipleCalls() {
+        MatchRequest request = new MatchRequest();
+        request.setMode("casual");
+
+        // First call - player joins queue
+        MatchResponse response1 = matchService.match(request, "playerA");
+        assertThat(response1.getStatus()).isEqualTo("waiting");
+        assertThat(response1.getRoomCode()).isNull();
+
+        // Second call - same player tries to join again (duplicate)
+        MatchResponse response2 = matchService.match(request, "playerA");
+        assertThat(response2.getStatus()).isEqualTo("waiting");
+        assertThat(response2.getRoomCode()).isNull();
+
+        // Third call - same player tries again (duplicate)
+        MatchResponse response3 = matchService.match(request, "playerA");
+        assertThat(response3.getStatus()).isEqualTo("waiting");
+        assertThat(response3.getRoomCode()).isNull();
+
+        // Verify queue only contains player once
+        var queue = redisService.lRange("match:casual", 0, -1);
+        assertThat(queue).hasSize(1);
+        assertThat(queue).containsExactly("playerA");
+    }
+
+    /**
+     * Test deduplication: player calls match twice before matching
+     * Then a second player joins and they should match
+     */
+    @Test
+    void testMatchDeduplication_DuplicateBeforeMatch() {
+        MatchRequest request = new MatchRequest();
+        request.setMode("ranked");
+
+        // Player A joins twice
+        MatchResponse responseA1 = matchService.match(request, "playerA");
+        assertThat(responseA1.getStatus()).isEqualTo("waiting");
+
+        MatchResponse responseA2 = matchService.match(request, "playerA");
+        assertThat(responseA2.getStatus()).isEqualTo("waiting");
+
+        // Player B joins once - should match with Player A
+        MatchResponse responseB = matchService.match(request, "playerB");
+        assertThat(responseB.getStatus()).isEqualTo("matched");
+        assertThat(responseB.getRoomCode()).isNotNull();
+        assertThat(responseB.getPlayers()).containsExactlyInAnyOrder("playerA", "playerB");
+
+        // Verify room was created
+        assertThat(redisService.exists("room:" + responseB.getRoomCode())).isTrue();
     }
 }

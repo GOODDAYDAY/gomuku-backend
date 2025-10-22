@@ -23,9 +23,9 @@ mybatis:
 jwt:
   expiration: 86400000 # 24 hours in milliseconds
 sendgrid:
-  enabled: true
+  verify-switch-off: false
   api-key: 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
-  from-email: no-reply.goodyhao.me
+  from-email: no-reply@goodyhao.me
 
 # Redisson Configuration Example
 redisson:

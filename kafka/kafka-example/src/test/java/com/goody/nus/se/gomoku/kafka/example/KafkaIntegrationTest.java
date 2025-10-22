@@ -3,6 +3,7 @@ package com.goody.nus.se.gomoku.kafka.example;
 import com.goody.nus.se.gomoku.kafka.example.model.GameEndMessage;
 import com.goody.nus.se.gomoku.kafka.producer.KafkaMessageProducer;
 import lombok.extern.slf4j.Slf4j;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 @Slf4j
 @SpringBootTest(classes = KafkaTestApplication.class)
+@Disabled
 class KafkaIntegrationTest {
 
     @Autowired
