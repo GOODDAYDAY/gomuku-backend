@@ -86,4 +86,9 @@ public class GameStateResponse {
      * Draw proposer color (null if no pending draw proposal)
      */
     private PlayerColor drawProposerColor;
+
+    /**
+     * Game mode type (RANKED, CASUAL, PRIVATE)
+     */
+    private String modeType;
 }

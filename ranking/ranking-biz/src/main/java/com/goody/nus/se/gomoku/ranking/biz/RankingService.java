@@ -1,7 +1,12 @@
 package com.goody.nus.se.gomoku.ranking.biz;
 
 import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
-import com.goody.nus.se.gomoku.ranking.api.response.*;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardsResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.MatchRecordResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.MatchSettlementResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.RankingRulesResponse;
 
 import java.util.List;
 
@@ -84,4 +89,19 @@ public interface RankingService {
      * @return List of match record responses
      */
     List<MatchRecordResponse> getMatchHistory(Long userId, String modeType, int page, int size);
+
+    /**
+     * Get top 50 players from all three primary leaderboards
+     * <p>
+     * Returns top 50 players from:
+     * - DAILY leaderboard
+     * - WEEKLY leaderboard
+     * - MONTHLY leaderboard
+     * <p>
+     * If userId is provided, includes the current user's rank in each leaderboard.
+     *
+     * @param userId Current user ID (optional, for including user's own rank)
+     * @return Leaderboards response containing all three leaderboards with top 50 each
+     */
+    LeaderboardsResponse getTopLeaderboards(Long userId);
 }

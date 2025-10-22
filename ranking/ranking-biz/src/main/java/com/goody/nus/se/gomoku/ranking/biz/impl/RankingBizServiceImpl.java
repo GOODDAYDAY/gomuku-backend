@@ -3,6 +3,7 @@ package com.goody.nus.se.gomoku.ranking.biz.impl;
 import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
 import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardsResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.MatchRecordResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.MatchSettlementResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
@@ -228,10 +229,10 @@ public class RankingBizServiceImpl implements RankingService {
                 .map(this::convertToExpRule)
                 .collect(Collectors.toList());
 
-        // 2. Get all score rules
+        // 2. Get all score rules and expand flattened structure
         List<ScoreRuleDTO> scoreRules = scoreRuleService.findAll();
         List<RankingRulesResponse.ScoreRule> scoreRuleResponses = scoreRules.stream()
-                .map(this::convertToScoreRule)
+                .flatMap(this::expandScoreRuleToResponses)
                 .collect(Collectors.toList());
 
         // 3. Get all level thresholds
@@ -262,6 +263,22 @@ public class RankingBizServiceImpl implements RankingService {
         log.info("Getting match history: userId={}, modeType={}, page={}, size={}", userId, modeType, page, size);
         // TODO: Implement match history query
         return Collections.emptyList();
+    }
+
+    @Override
+    public LeaderboardsResponse getTopLeaderboards(Long userId) {
+        log.info("Getting top leaderboards for userId={}", userId);
+
+        // Get top 50 from each primary leaderboard
+        LeaderboardPageResponse daily = getLeaderboard("DAILY", 1, 50, userId);
+        LeaderboardPageResponse weekly = getLeaderboard("WEEKLY", 1, 50, userId);
+        LeaderboardPageResponse monthly = getLeaderboard("MONTHLY", 1, 50, userId);
+
+        return LeaderboardsResponse.builder()
+                .daily(daily)
+                .weekly(weekly)
+                .monthly(monthly)
+                .build();
     }
 
     // ==================== Private Utility Methods (High Reusability) ====================
@@ -331,18 +348,20 @@ public class RankingBizServiceImpl implements RankingService {
             Long matchId, Long userId, String matchResult, String modeType,
             boolean isRanked, Map<String, LeaderboardRuleDTO> activeRules) {
 
-        // 1. Calculate rewards
-        Integer expChange = queryExpChange(modeType, matchResult);
-        Integer scoreChange = isRanked ? queryScoreChange(modeType, matchResult) : 0;
-
-        // 2. Get initial state from TOTAL leaderboard
+        // 1. Get TOTAL leaderboard rule to get score rule ID
         LeaderboardRuleDTO totalRule = activeRules.get("TOTAL");
+
+        // 2. Calculate rewards
+        Integer expChange = queryExpChange(modeType, matchResult);
+        Integer scoreChange = isRanked ? queryScoreChange(totalRule.getRuleId(), modeType, matchResult) : 0;
+
+        // 3. Get initial state from TOTAL leaderboard
         RankingDTO beforeRanking = getOrCreateRanking(userId, totalRule.getId());
         Integer oldLevel = beforeRanking.getLevelId().intValue();
         Integer oldExp = beforeRanking.getTotalExp();
         Integer oldScore = beforeRanking.getCurrentTotalScore();
 
-        // 3. Update all active leaderboards
+        // 4. Update all active leaderboards
         for (LeaderboardRuleDTO rule : activeRules.values()) {
             upsertRankingAndScore(userId, rule, matchId, matchResult, modeType, expChange, scoreChange);
         }
@@ -391,14 +410,8 @@ public class RankingBizServiceImpl implements RankingService {
         ranking.setUpdatedTime(LocalDateTime.now());
         rankingService.update(ranking);
 
-        // 4. Get score rule ID
-        Long scoreRuleId = 1L; // Default value for non-ranked modes
-        if ("RANKED".equalsIgnoreCase(modeType)) {
-            ScoreRuleDTO scoreRule = scoreRuleService.findByModeTypeAndMatchResult(modeType, matchResult);
-            if (scoreRule != null && scoreRule.getId() != null) {
-                scoreRuleId = scoreRule.getId();
-            }
-        }
+        // 4. Get score rule ID from leaderboard rule
+        Long scoreRuleId = lbRule.getRuleId(); // Use score rule ID from leaderboard rule
 
         // 5. Insert score record
         ScoreDTO scoreRecord = ScoreDTO.builder()
@@ -426,9 +439,12 @@ public class RankingBizServiceImpl implements RankingService {
     /**
      * Query score change from score_rule table
      */
-    private Integer queryScoreChange(String modeType, String matchResult) {
-        ScoreRuleDTO rule = scoreRuleService.findByModeTypeAndMatchResult(modeType, matchResult);
-        return rule != null ? rule.getScoreValue() : 0;
+    private Integer queryScoreChange(Long ruleId, String modeType, String matchResult) {
+        if (ruleId == null) {
+            return 0;
+        }
+        ScoreRuleDTO rule = scoreRuleService.findById(ruleId);
+        return rule != null ? rule.getScoreValue(modeType, matchResult) : 0;
     }
 
     /**
@@ -641,13 +657,74 @@ public class RankingBizServiceImpl implements RankingService {
                 .build();
     }
 
-    private RankingRulesResponse.ScoreRule convertToScoreRule(ScoreRuleDTO scoreRule) {
-        return RankingRulesResponse.ScoreRule.builder()
-                .modeType(scoreRule.getModeType())
-                .matchResult(scoreRule.getMatchResult())
-                .scoreValue(scoreRule.getScoreValue())
+    /**
+     * Expand flattened ScoreRuleDTO into 9 separate ScoreRule responses
+     * (3 modes × 3 results = 9 combinations)
+     */
+    private java.util.stream.Stream<RankingRulesResponse.ScoreRule> expandScoreRuleToResponses(ScoreRuleDTO scoreRule) {
+        List<RankingRulesResponse.ScoreRule> rules = new ArrayList<>();
+
+        // RANKED mode
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("RANKED")
+                .matchResult("WIN")
+                .scoreValue(scoreRule.getScoreValue("RANKED", "WIN"))
                 .description(scoreRule.getDescription())
-                .build();
+                .build());
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("RANKED")
+                .matchResult("LOSE")
+                .scoreValue(scoreRule.getScoreValue("RANKED", "LOSE"))
+                .description(scoreRule.getDescription())
+                .build());
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("RANKED")
+                .matchResult("DRAW")
+                .scoreValue(scoreRule.getScoreValue("RANKED", "DRAW"))
+                .description(scoreRule.getDescription())
+                .build());
+
+        // CASUAL mode
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("CASUAL")
+                .matchResult("WIN")
+                .scoreValue(scoreRule.getScoreValue("CASUAL", "WIN"))
+                .description(scoreRule.getDescription())
+                .build());
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("CASUAL")
+                .matchResult("LOSE")
+                .scoreValue(scoreRule.getScoreValue("CASUAL", "LOSE"))
+                .description(scoreRule.getDescription())
+                .build());
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("CASUAL")
+                .matchResult("DRAW")
+                .scoreValue(scoreRule.getScoreValue("CASUAL", "DRAW"))
+                .description(scoreRule.getDescription())
+                .build());
+
+        // PRIVATE mode
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("PRIVATE")
+                .matchResult("WIN")
+                .scoreValue(scoreRule.getScoreValue("PRIVATE", "WIN"))
+                .description(scoreRule.getDescription())
+                .build());
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("PRIVATE")
+                .matchResult("LOSE")
+                .scoreValue(scoreRule.getScoreValue("PRIVATE", "LOSE"))
+                .description(scoreRule.getDescription())
+                .build());
+        rules.add(RankingRulesResponse.ScoreRule.builder()
+                .modeType("PRIVATE")
+                .matchResult("DRAW")
+                .scoreValue(scoreRule.getScoreValue("PRIVATE", "DRAW"))
+                .description(scoreRule.getDescription())
+                .build());
+
+        return rules.stream();
     }
 
     private RankingRulesResponse.LevelThreshold convertToLevelThreshold(LevelDTO level) {

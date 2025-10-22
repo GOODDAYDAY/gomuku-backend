@@ -108,17 +108,4 @@ public class ScoreRuleServiceImpl implements IScoreRuleService {
                 .map(ScoreRuleDTO::fromEntity)
                 .collect(Collectors.toList());
     }
-
-    @Override
-    public ScoreRuleDTO findByModeTypeAndMatchResult(String modeType, String matchResult) {
-        if (modeType == null || matchResult == null) {
-            return null;
-        }
-        ScoreRule entity = scoreRuleMapper.selectOne(c ->
-                c.where(ScoreRuleDynamicSqlSupport.modeType, isEqualTo(modeType))
-                        .and(ScoreRuleDynamicSqlSupport.matchResult, isEqualTo(matchResult))
-                        .limit(1)
-        ).orElse(null);
-        return entity != null ? ScoreRuleDTO.fromEntity(entity) : null;
-    }
 }

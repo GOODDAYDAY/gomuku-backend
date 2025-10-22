@@ -104,8 +104,8 @@ public class RoomCodeServiceImpl implements RoomCodeService {
 
                 // Step 2: Initialize game state in MongoDB (games collection)
                 // This ensures that when clients query game state, the document already exists
-                roomStateService.initializeGameState(roomId, player1Id, player2Id);
-                log.info("[RoomCode] Initialized game state in MongoDB: roomId={}", roomId);
+                roomStateService.initializeGameState(roomId, player1Id, player2Id, "PRIVATE");
+                log.info("[RoomCode] Initialized game state in MongoDB: roomId={}, modeType=PRIVATE", roomId);
             }
 
             return new JoinRoomResponse(roomId, "matched", updatedPlayers);
