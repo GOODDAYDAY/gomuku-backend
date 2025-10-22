@@ -20,10 +20,12 @@ variables:
 # ------------------------------
 # 1. Maven Build Stage
 # ------------------------------
+sintaxfix_placeholder: &echo_lint "echo '=== Lint: Checkstyle + PMD ==='"
+
 lint:
   stage: lint
   script:
-    - echo "=== Lint: Checkstyle + PMD ==="
+    - "echo '=== Lint: Checkstyle + PMD ==='"
     - mvn -v
     - mvn -B -DskipTests=true checkstyle:check pmd:check
   artifacts:
@@ -38,7 +40,7 @@ lint:
 sca:
   stage: sca
   script:
-    - echo "=== SCA: OWASP Dependency-Check ==="
+    - "echo '=== SCA: OWASP Dependency-Check ==='"
     - mvn -v
     - mvn -B org.owasp:dependency-check-maven:check
   artifacts:
@@ -55,7 +57,7 @@ sca:
 sast:
   stage: sast
   script:
-    - echo "=== SAST: SpotBugs ==="
+    - "echo '=== SAST: SpotBugs ==='"
     - mvn -v
     - mvn -B -DskipTests=true com.github.spotbugs:spotbugs-maven-plugin:spotbugs com.github.spotbugs:spotbugs-maven-plugin:check
   artifacts:
@@ -116,14 +118,14 @@ deploy-test:
 dast:
   stage: dast
   script:
-    - echo "=== DAST: Starting app stack for scan ==="
+    - "echo '=== DAST: Starting app stack for scan'"
     - docker compose -f docker-compose-test.yml up -d
-    - echo "=== Waiting for gateway on :8083 ==="
+    - "echo '=== Waiting for gateway on :8083'"
     - |
       for i in {1..60}; do
         if curl -sSf http://localhost:8083 >/dev/null; then echo "Gateway up"; break; fi; sleep 5; done
     - mkdir -p zap
-    - echo "=== Running OWASP ZAP baseline scan ==="
+    - "echo '=== Running OWASP ZAP baseline scan'"
     - docker run --rm --network host -v "$PWD/zap:/zap/wrk" owasp/zap2docker-stable zap-baseline.py -t http://localhost:8083 -r zap-report.html -x zap-report.xml -m 5 -a
   after_script:
     - docker compose -f docker-compose-test.yml down -v
