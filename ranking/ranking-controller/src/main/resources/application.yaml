@@ -1,6 +1,6 @@
 server:
   servlet:
-    context-path: /api/user
+    context-path: /api/ranking
   port: 8082
 
 spring:
