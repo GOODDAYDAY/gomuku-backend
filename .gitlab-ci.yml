@@ -1,6 +1,10 @@
 stages:
+  # Static checks
+  - lint
   # Maven compilation and packaging
   - build-test
+  # Dynamic security testing
+  - dast
   - deploy-test
   - build-prod
   - deploy-prod
@@ -14,6 +18,21 @@ variables:
 # ------------------------------
 # 1. Maven Build Stage
 # ------------------------------
+lint:
+  stage: lint
+  script:
+    - echo "=== Lint: Checkstyle + PMD ==="
+    - mvn -v
+    - mvn -B -DskipTests=true checkstyle:check pmd:check
+  artifacts:
+    when: always
+    paths:
+      - target/checkstyle-result.xml
+      - target/pmd.xml
+    expire_in: 1 week
+  only:
+    - development
+
 build:
   stage: build-test
   # Shell Runner uses host environment directly (no need for Docker image)
@@ -37,7 +56,7 @@ build:
     - du -ch gomoku/gomoku-controller/target/gomoku-controller.jar
   only:
     # Trigger only on develop branch changes
-    - test
+    - development
 
 # ------------------------------
 # 3. Docker Test Stage
@@ -53,5 +72,4 @@ deploy-test:
     - docker stack deploy -c docker-swarm-deploy-test.yml gomoku-stack-test
   only:
     # Trigger only on develop branch changes
-    - test
-
+    - development

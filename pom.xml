@@ -250,6 +250,57 @@
           </execution>
         </executions>
       </plugin>
+
+      <!-- Lint: Checkstyle -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>3.3.1</version>
+        <configuration>
+          <configLocation>${session.executionRootDirectory}/checkstyle.xml</configLocation>
+          <consoleOutput>true</consoleOutput>
+          <encoding>UTF-8</encoding>
+          <failsOnError>true</failsOnError>
+          <violationSeverity>warning</violationSeverity>
+        </configuration>
+      </plugin>
+
+      <!-- Lint: PMD -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-pmd-plugin</artifactId>
+        <version>3.25.0</version>
+        <configuration>
+          <printFailingErrors>true</printFailingErrors>
+          <failOnViolation>true</failOnViolation>
+          <targetJdk>17</targetJdk>
+        </configuration>
+      </plugin>
+
+      <!-- SAST: SpotBugs (defined here; enforced in SAST CI job) -->
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>4.8.6.5</version>
+        <configuration>
+          <effort>Max</effort>
+          <threshold>Low</threshold>
+          <failOnError>true</failOnError>
+          <xmlOutput>true</xmlOutput>
+        </configuration>
+      </plugin>
+
+      <!-- SCA: OWASP Dependency-Check (used in SCA CI job) -->
+      <plugin>
+        <groupId>org.owasp</groupId>
+        <artifactId>dependency-check-maven</artifactId>
+        <version>10.0.3</version>
+        <configuration>
+          <format>HTML</format>
+          <failBuildOnCVSS>7.0</failBuildOnCVSS>
+          <suppressionFiles/>
+        </configuration>
+      </plugin>
     </plugins>
   </build>
 </project>
