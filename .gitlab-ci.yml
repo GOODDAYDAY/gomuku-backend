@@ -2,6 +2,7 @@ stages:
   # Static checks
   - lint
   - sca
+  - sast
   # Maven compilation and packaging
   - build-test
   # Dynamic security testing
@@ -47,6 +48,23 @@ sca:
       - target/dependency-check-report.json
       - "**/target/dependency-check-report.html"
       - "**/target/dependency-check-report.json"
+    expire_in: 1 week
+  only:
+    - development
+
+sast:
+  stage: sast
+  script:
+    - echo "=== SAST: SpotBugs ==="
+    - mvn -v
+    - mvn -B -DskipTests=true com.github.spotbugs:spotbugs-maven-plugin:spotbugs com.github.spotbugs:spotbugs-maven-plugin:check
+  artifacts:
+    when: always
+    paths:
+      - target/spotbugsXml.xml
+      - target/spotbugs.html
+      - "**/target/spotbugsXml.xml"
+      - "**/target/spotbugs.html"
     expire_in: 1 week
   only:
     - development
