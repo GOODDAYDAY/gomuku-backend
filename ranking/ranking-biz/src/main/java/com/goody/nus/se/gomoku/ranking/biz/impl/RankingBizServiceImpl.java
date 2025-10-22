@@ -3,6 +3,7 @@ package com.goody.nus.se.gomoku.ranking.biz.impl;
 import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
 import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardsResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.MatchRecordResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.MatchSettlementResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
@@ -262,6 +263,22 @@ public class RankingBizServiceImpl implements RankingService {
         log.info("Getting match history: userId={}, modeType={}, page={}, size={}", userId, modeType, page, size);
         // TODO: Implement match history query
         return Collections.emptyList();
+    }
+
+    @Override
+    public LeaderboardsResponse getTopLeaderboards(Long userId) {
+        log.info("Getting top leaderboards for userId={}", userId);
+
+        // Get top 50 from each primary leaderboard
+        LeaderboardPageResponse daily = getLeaderboard("DAILY", 1, 50, userId);
+        LeaderboardPageResponse weekly = getLeaderboard("WEEKLY", 1, 50, userId);
+        LeaderboardPageResponse monthly = getLeaderboard("MONTHLY", 1, 50, userId);
+
+        return LeaderboardsResponse.builder()
+                .daily(daily)
+                .weekly(weekly)
+                .monthly(monthly)
+                .build();
     }
 
     // ==================== Private Utility Methods (High Reusability) ====================

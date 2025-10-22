@@ -1,7 +1,10 @@
 package com.goody.nus.se.gomoku.ranking.controller;
 
 import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
-import com.goody.nus.se.gomoku.ranking.api.response.*;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardsResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.MatchSettlementResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.RankingRulesResponse;
 import com.goody.nus.se.gomoku.ranking.biz.RankingService;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
 import jakarta.validation.Valid;
@@ -10,11 +13,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.concurrent.CompletableFuture;
@@ -43,21 +45,21 @@ public class RankingController {
     /**
      * Get comprehensive player profile
      *
-     * <p>Endpoint: GET /ranking/profile/{userId}
+     * <p>Endpoint: GET /ranking/profile
      *
-     * <p>Returns player's comprehensive information including:
+     * <p>Returns current player's comprehensive information including:
      * <ul>
      *   <li>Basic info: level, exp, win rate, total games</li>
      *   <li>Progress: exp to next level, progress percentage</li>
-     *   <li>Scores: current scores across all leaderboards (DAILY, MONTHLY, SEASONAL, TOTAL)</li>
+     *   <li>Scores: current scores across all leaderboards (DAILY, WEEKLY, MONTHLY, SEASONAL, TOTAL)</li>
      *   <li>Ranks: current ranks in all active leaderboards with position and total players</li>
      * </ul>
      *
-     * @param userId Player user ID (path variable)
+     * @param userId Current user ID from gateway authentication (header)
      * @return CompletionStage with ApiResult containing comprehensive player profile
      */
-    @GetMapping("/profile/{userId}")
-    public CompletionStage<ApiResult<PlayerProfileResponse>> getPlayerProfile(@PathVariable Long userId) {
+    @GetMapping("/profile")
+    public CompletionStage<ApiResult<PlayerProfileResponse>> getPlayerProfile(@RequestHeader("X-User-Id") Long userId) {
         return CompletableFuture.supplyAsync(() -> {
             log.info("Get player profile: userId={}", userId);
             PlayerProfileResponse response = rankingService.getPlayerProfile(userId);
@@ -82,7 +84,7 @@ public class RankingController {
      * </ul>
      *
      * @param request Match settlement request containing match details
-     * @return CompletionStage with ApiResult containing settlement confirmation
+     * @return CompletionStage with ApiResult containing settlement confirmation with player rewards
      */
     @PostMapping("/settle")
     public CompletionStage<ApiResult<MatchSettlementResponse>> settleMatch(@Valid @RequestBody MatchSettlementRequest request) {
@@ -91,18 +93,7 @@ public class RankingController {
                     request.getMatchId(), request.getWinnerId(),
                     request.getLoserId(), request.getModeType());
 
-            // TODO: Implement actual settlement logic in biz layer
-            // Call rankingService to process settlement and build response with player rewards
-
-            MatchSettlementResponse response = MatchSettlementResponse.builder()
-                    .matchId(request.getMatchId())
-                    .modeType(request.getModeType())
-                    .winnerId(request.getWinnerId())
-                    .loserId(request.getLoserId())
-                    .timestamp(System.currentTimeMillis())
-                    // TODO: Add actual player rewards from settlement calculation
-                    .build();
-
+            MatchSettlementResponse response = rankingService.settleMatch(request);
             return ApiResult.success(response);
         }, bizThreadPool);
     }
@@ -137,26 +128,27 @@ public class RankingController {
     }
 
     /**
-     * Get leaderboard
+     * Get top leaderboards (public endpoint)
      *
      * <p>Endpoint: GET /ranking/leaderboard
      *
-     * <p>Returns top players in specified leaderboard with optional current user rank.
+     * <p>Returns top 50 players from all three primary leaderboards:
+     * <ul>
+     *   <li>DAILY leaderboard - top 50 players</li>
+     *   <li>WEEKLY leaderboard - top 50 players</li>
+     *   <li>MONTHLY leaderboard - top 50 players</li>
+     * </ul>
      *
-     * @param scope  Leaderboard type (DAILY, MONTHLY, SEASONAL)
-     * @param page   Page number (1-based)
-     * @param size   Page size
-     * @param userId Current user ID (optional, for including user's own rank)
-     * @return CompletionStage with ApiResult containing leaderboard data
+     * <p>This is a public endpoint accessible to all users.
+     * User-specific rank information is available in the /profile endpoint.
+     *
+     * @return CompletionStage with ApiResult containing all three leaderboards with top 50 each
      */
     @GetMapping("/leaderboard")
-    public CompletionStage<ApiResult<LeaderboardPageResponse>> getLeaderboard(@RequestParam String scope,
-                                                                              @RequestParam(defaultValue = "1") int page,
-                                                                              @RequestParam(defaultValue = "50") int size,
-                                                                              @RequestParam(required = false) Long userId) {
+    public CompletionStage<ApiResult<LeaderboardsResponse>> getLeaderboard() {
         return CompletableFuture.supplyAsync(() -> {
-            log.info("Get leaderboard: scope={}, page={}, size={}, userId={}", scope, page, size, userId);
-            LeaderboardPageResponse response = rankingService.getLeaderboard(scope, page, size, userId);
+            log.info("Get top leaderboards (public)");
+            LeaderboardsResponse response = rankingService.getTopLeaderboards(null);
             return ApiResult.success(response);
         }, bizThreadPool);
     }

@@ -4,6 +4,7 @@ import com.goody.nus.se.gomoku.ranking.TestDbApplication;
 import com.goody.nus.se.gomoku.ranking.api.request.MatchSettlementRequest;
 import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardEntryResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardPageResponse;
+import com.goody.nus.se.gomoku.ranking.api.response.LeaderboardsResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.MatchSettlementResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.PlayerProfileResponse;
 import com.goody.nus.se.gomoku.ranking.api.response.RankingRulesResponse;
@@ -617,6 +618,103 @@ class RankingBizServiceImplTest {
         // Verify scores match ranks
         assertTrue(profile1.getScores().get("total") > profile2.getScores().get("total"));
         assertTrue(profile2.getScores().get("total") > profile3.getScores().get("total"));
+    }
+
+    @Test
+    void testGetTopLeaderboards_ShouldReturnThreeLeaderboards() {
+        // Given: Settle multiple matches to create leaderboard data
+        settleMultipleMatches();
+
+        // When: Get all three leaderboards without userId
+        LeaderboardsResponse response = rankingService.getTopLeaderboards(null);
+
+        // Then: Verify all three leaderboards are returned
+        assertNotNull(response, "Response should not be null");
+        assertNotNull(response.getDaily(), "Daily leaderboard should not be null");
+        assertNotNull(response.getWeekly(), "Weekly leaderboard should not be null");
+        assertNotNull(response.getMonthly(), "Monthly leaderboard should not be null");
+
+        // Verify each leaderboard has correct scope
+        assertEquals("DAILY", response.getDaily().getScope(), "Daily scope should be DAILY");
+        assertEquals("WEEKLY", response.getWeekly().getScope(), "Weekly scope should be WEEKLY");
+        assertEquals("MONTHLY", response.getMonthly().getScope(), "Monthly scope should be MONTHLY");
+
+        // Verify all leaderboards have data
+        assertTrue(response.getDaily().getTopList().size() > 0, "Daily leaderboard should have entries");
+        assertTrue(response.getWeekly().getTopList().size() > 0, "Weekly leaderboard should have entries");
+        assertTrue(response.getMonthly().getTopList().size() > 0, "Monthly leaderboard should have entries");
+
+        // Verify top list does not exceed 50 entries
+        assertTrue(response.getDaily().getTopList().size() <= 50, "Daily leaderboard should have max 50 entries");
+        assertTrue(response.getWeekly().getTopList().size() <= 50, "Weekly leaderboard should have max 50 entries");
+        assertTrue(response.getMonthly().getTopList().size() <= 50, "Monthly leaderboard should have max 50 entries");
+
+        // Verify user entry is null when no userId provided
+        assertNull(response.getDaily().getMe(), "Daily 'me' should be null when userId not provided");
+        assertNull(response.getWeekly().getMe(), "Weekly 'me' should be null when userId not provided");
+        assertNull(response.getMonthly().getMe(), "Monthly 'me' should be null when userId not provided");
+    }
+
+    @Test
+    void testGetTopLeaderboards_WithUserId_ShouldIncludeUserRank() {
+        // Given: Settle multiple matches to create leaderboard data
+        settleMultipleMatches();
+
+        // When: Get all three leaderboards with userId
+        LeaderboardsResponse response = rankingService.getTopLeaderboards(TEST_USER_ID_1);
+
+        // Then: Verify user's rank is included in each leaderboard
+        assertNotNull(response, "Response should not be null");
+
+        // Verify daily leaderboard includes user
+        assertNotNull(response.getDaily().getMe(), "Daily 'me' should not be null");
+        assertEquals(TEST_USER_ID_1, response.getDaily().getMe().getUserId(), "Daily 'me' should be correct user");
+        assertNotNull(response.getDaily().getMe().getRank(), "Daily user rank should not be null");
+
+        // Verify weekly leaderboard includes user
+        assertNotNull(response.getWeekly().getMe(), "Weekly 'me' should not be null");
+        assertEquals(TEST_USER_ID_1, response.getWeekly().getMe().getUserId(), "Weekly 'me' should be correct user");
+        assertNotNull(response.getWeekly().getMe().getRank(), "Weekly user rank should not be null");
+
+        // Verify monthly leaderboard includes user
+        assertNotNull(response.getMonthly().getMe(), "Monthly 'me' should not be null");
+        assertEquals(TEST_USER_ID_1, response.getMonthly().getMe().getUserId(), "Monthly 'me' should be correct user");
+        assertNotNull(response.getMonthly().getMe().getRank(), "Monthly user rank should not be null");
+    }
+
+    @Test
+    void testGetTopLeaderboards_LeaderboardsShouldBeSorted() {
+        // Given: Settle multiple matches to create leaderboard data
+        settleMultipleMatches();
+
+        // When
+        LeaderboardsResponse response = rankingService.getTopLeaderboards(null);
+
+        // Then: Verify all leaderboards are sorted by score descending
+        List<LeaderboardEntryResponse> dailyList = response.getDaily().getTopList();
+        List<LeaderboardEntryResponse> weeklyList = response.getWeekly().getTopList();
+        List<LeaderboardEntryResponse> monthlyList = response.getMonthly().getTopList();
+
+        // Check daily leaderboard sorting
+        for (int i = 0; i < dailyList.size() - 1; i++) {
+            assertTrue(dailyList.get(i).getScore() >= dailyList.get(i + 1).getScore(),
+                    "Daily leaderboard should be sorted by score descending");
+            assertEquals(i + 1, dailyList.get(i).getRank(), "Daily ranks should be sequential");
+        }
+
+        // Check weekly leaderboard sorting
+        for (int i = 0; i < weeklyList.size() - 1; i++) {
+            assertTrue(weeklyList.get(i).getScore() >= weeklyList.get(i + 1).getScore(),
+                    "Weekly leaderboard should be sorted by score descending");
+            assertEquals(i + 1, weeklyList.get(i).getRank(), "Weekly ranks should be sequential");
+        }
+
+        // Check monthly leaderboard sorting
+        for (int i = 0; i < monthlyList.size() - 1; i++) {
+            assertTrue(monthlyList.get(i).getScore() >= monthlyList.get(i + 1).getScore(),
+                    "Monthly leaderboard should be sorted by score descending");
+            assertEquals(i + 1, monthlyList.get(i).getRank(), "Monthly ranks should be sequential");
+        }
     }
 
     // ==================== Helper Methods ====================
