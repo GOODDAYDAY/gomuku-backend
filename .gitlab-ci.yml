@@ -155,9 +155,7 @@ dast:
 promote-main:
   stage: promote
   image: alpine:3.19
-  needs:
-    - job: deploy-test
-      optional: true
+  needs: ["deploy-test"]
   rules:
     - if: '$CI_COMMIT_BRANCH == "test"'
   script:
