@@ -63,6 +63,14 @@ spring:
                 - StripPrefix=0
                 - name: AuthenticationFilter
 
+            # Realtime communication (WebSocket) route for game room chat/voice/emotes
+            - id: gomoku-communication
+              uri: ws://gomoku-service:8080
+              predicates:
+                - Path=/api/communication/**
+              filters:
+                - StripPrefix=0
+
             # ---------- Ranking Service ----------
             - id: ranking-service-leaderboard
               uri: http://ranking-service:8082
