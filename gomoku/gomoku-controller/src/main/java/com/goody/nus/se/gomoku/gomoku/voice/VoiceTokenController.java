@@ -30,6 +30,12 @@ import java.util.Map;
 @RequestMapping("/voice")
 public class VoiceTokenController {
 
+    // Hardcoded defaults for test environment when CI/CD env vars are not set.
+    // NOTE: For production, move these to protected environment variables.
+    private static final String DEFAULT_LIVEKIT_URL = "wss://gomoku-exmm9iyu.livekit.cloud";
+    private static final String DEFAULT_LIVEKIT_API_KEY = "APIyBhBbiCsmcXK";
+    private static final String DEFAULT_LIVEKIT_API_SECRET = "0xM8qGRb0yuKWnqN5knujwjwYyIDJ3nBopyPzlaAC2K";
+
     @Value("${livekit.url:}")
     private String livekitUrlProp;
 
@@ -42,9 +48,9 @@ public class VoiceTokenController {
     @GetMapping("/token")
     public ApiResult<TokenResponse> token(@RequestParam String roomId,
                                           @RequestParam String playerId) {
-        String url = coalesce(System.getenv("LIVEKIT_URL"), livekitUrlProp);
-        String apiKey = coalesce(System.getenv("LIVEKIT_API_KEY"), apiKeyProp);
-        String apiSecret = coalesce(System.getenv("LIVEKIT_API_SECRET"), apiSecretProp);
+        String url = coalesce(System.getenv("LIVEKIT_URL"), livekitUrlProp, DEFAULT_LIVEKIT_URL);
+        String apiKey = coalesce(System.getenv("LIVEKIT_API_KEY"), apiKeyProp, DEFAULT_LIVEKIT_API_KEY);
+        String apiSecret = coalesce(System.getenv("LIVEKIT_API_SECRET"), apiSecretProp, DEFAULT_LIVEKIT_API_SECRET);
 
         if (isBlank(url) || isBlank(apiKey) || isBlank(apiSecret)) {
             return ApiResult.failed(ErrorCodeEnum.BAD_REQUEST.getErrorCode(),
@@ -83,6 +89,7 @@ public class VoiceTokenController {
     private static boolean isBlank(String s) { return s == null || s.isBlank(); }
 
     private static String coalesce(String a, String b) { return !isBlank(a) ? a : b; }
+    private static String coalesce(String a, String b, String c) { return !isBlank(a) ? a : (!isBlank(b) ? b : c); }
 
     @Data
     public static class TokenResponse {
