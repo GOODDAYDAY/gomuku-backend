@@ -41,6 +41,10 @@ sca:
     - mvn -B -Dmaven.test.skip=true -DskipITs install
     - mvn -B -Dformats=HTML,JSON,XML -DfailOnError=false -Ddependency-check.failBuildOnCVSS=11 org.owasp:dependency-check-maven:aggregate || echo "dependency-check aggregate finished (non-fatal)"
     - echo "=== Reports found ===" && (find . -maxdepth 3 -name 'dependency-check-report.*' -print || true)
+  cache:
+    key: "depcheck-cache-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .depcheck/
   artifacts:
     when: always
     paths:
