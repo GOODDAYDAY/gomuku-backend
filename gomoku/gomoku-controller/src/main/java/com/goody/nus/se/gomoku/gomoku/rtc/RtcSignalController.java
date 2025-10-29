@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
+import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -51,7 +52,7 @@ public class RtcSignalController {
     @PostMapping(path = "/signal", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ApiResult<String> signal(@RequestBody SignalMessage message) {
         if (message == null || isBlank(message.getRoomId()) || isBlank(message.getSenderId()) || isBlank(message.getType())) {
-            return ApiResult.failed("Invalid signal payload");
+            return ApiResult.failed(ErrorCodeEnum.BAD_REQUEST);
         }
         String roomId = message.getRoomId();
         String senderId = message.getSenderId();
@@ -139,4 +140,3 @@ public class RtcSignalController {
         }
     }
 }
-
