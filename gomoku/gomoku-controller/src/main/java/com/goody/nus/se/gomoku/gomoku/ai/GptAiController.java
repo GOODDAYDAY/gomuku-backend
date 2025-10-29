@@ -30,8 +30,8 @@ public class GptAiController {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    // Hardcoded API key for test environment only. Replace with env-secured vars for prod.
-    private static final String OPENAI_API_KEY = "sk-replace-with-your-test-key";
+    // API key fallback for test environment only. Prefer OPENAI_API_KEY env when present.
+    private static final String OPENAI_API_KEY_FALLBACK = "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";
     private static final String OPENAI_BASE = System.getenv().getOrDefault("OPENAI_BASE", "https://api.openai.com");
     private static final String OPENAI_MODEL = System.getenv().getOrDefault("OPENAI_MODEL", "gpt-4o-mini");
 
@@ -61,11 +61,15 @@ public class GptAiController {
                     Map.of("role", "user", "content", user)
             ));
 
+            String apiKey = System.getenv("OPENAI_API_KEY");
+            if (apiKey == null || apiKey.isBlank()) {
+                apiKey = OPENAI_API_KEY_FALLBACK;
+            }
             String body = MAPPER.writeValueAsString(payload);
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create(OPENAI_BASE + "/v1/chat/completions"))
                     .header("Content-Type", "application/json")
-                    .header("Authorization", "Bearer " + OPENAI_API_KEY)
+                    .header("Authorization", "Bearer " + apiKey)
                     .timeout(Duration.ofSeconds(20))
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
                     .build();
@@ -143,4 +147,3 @@ public class GptAiController {
         public int y;
     }
 }
-
