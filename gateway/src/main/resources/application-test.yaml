@@ -63,21 +63,7 @@ spring:
                 - StripPrefix=0
                 - name: AuthenticationFilter
 
-            # WebSocket route for realtime communication stream
-            - id: gomoku-communication-ws
-              uri: ws://gomoku-service:8080
-              predicates:
-                - Path=/api/communication/stream
-              filters:
-                - RewritePath=/api/communication/(?<segment>.*), /api/gomoku/communication/${segment}
-
-            # HTTP route for communication REST endpoints (e.g., online-count)
-            - id: gomoku-communication-http
-              uri: http://gomoku-service:8080
-              predicates:
-                - Path=/api/communication/**
-              filters:
-                - RewritePath=/api/communication/(?<segment>.*), /api/gomoku/communication/${segment}
+            # (Legacy communication routes removed; using REST+SSE under /api/gomoku/rtc/**)
 
             # ---------- Ranking Service ----------
             - id: ranking-service-leaderboard
