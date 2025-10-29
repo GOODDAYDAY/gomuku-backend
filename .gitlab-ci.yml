@@ -125,8 +125,9 @@ dast:
     - docker compose -p ci-dast -f docker-compose-dast.yml up -d
     - "echo '=== Waiting for gateway service on compose network ==='"
     - |
-      for i in {1..60}; do
-        if docker run --rm --network ci-dast_default curlimages/curl:8.8.0 -sSf http://gateway:8083/actuator/health >/dev/null; then echo "Gateway up"; break; fi; sleep 5; done
+      echo '=== Waiting for gateway health (max ~90s) ==='
+      for i in {1..45}; do
+        if docker run --rm --network ci-dast_default curlimages/curl:8.8.0 -m 2 -sSf http://gateway:8083/actuator/health >/dev/null; then echo "Gateway up"; break; fi; sleep 2; done
     - mkdir -p zap
     - "echo '=== Running OWASP ZAP baseline scan (inside compose network) ==='"
     - docker run --rm --network ci-dast_default -v "$PWD/zap:/zap/wrk" owasp/zap2docker-stable zap-baseline.py -t http://gateway:8083 -r zap-report.html -x zap-report.xml -m 5 -a || echo "ZAP completed (non-fatal exit)"
