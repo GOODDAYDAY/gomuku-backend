@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.gomoku.voice;
 
 import com.goody.nus.se.gomoku.web.base.response.ApiResult;
+import com.goody.nus.se.gomoku.common.errorcode.ErrorCodeEnum;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
@@ -46,7 +47,8 @@ public class VoiceTokenController {
         String apiSecret = coalesce(System.getenv("LIVEKIT_API_SECRET"), apiSecretProp);
 
         if (isBlank(url) || isBlank(apiKey) || isBlank(apiSecret)) {
-            return ApiResult.failed("LIVEKIT configuration missing: set LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET");
+            return ApiResult.failed(ErrorCodeEnum.BAD_REQUEST.getErrorCode(),
+                    "LIVEKIT configuration missing: set LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET");
         }
 
         // Build LiveKit-style JWT: header kid=apiKey, HS256 signed with apiSecret, with video grants
@@ -88,4 +90,3 @@ public class VoiceTokenController {
         private String token;
     }
 }
-
