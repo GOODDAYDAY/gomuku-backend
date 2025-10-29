@@ -1,16 +1,8 @@
 stages:
-  # Static checks
-  - lint
-  - sca
-  - sast
-  # Maven compilation and packaging
-  - build-test
-  # Dynamic security testing
-  - dast
-  - deploy-test
-  - build-prod
-  - deploy-prod
-  # promote stage removed (promote-main job removed)
+  # Match frontend category structure
+  - quality
+  - test-build-and-push
+  - test-deploy
 
 variables:
   REGISTRY_URL: 152.42.207.145:5000
@@ -22,7 +14,7 @@ variables:
 # 1. Maven Build Stage
 # ------------------------------
 lint:
-  stage: lint
+  stage: quality
   script:
     - "echo '=== Lint: PMD (baseline) — pre-building modules for dependency resolution ==='"
     - mvn -v
@@ -35,10 +27,10 @@ lint:
       - "**/target/site/pmd.html"
     expire_in: 1 week
   only:
-    - development
+    - test
 
 sca:
-  stage: sca
+  stage: quality
   variables:
     # WARNING: For speed you asked to embed the NVD key here.
     # Consider moving this to GitLab CI/CD protected variables instead.
@@ -63,10 +55,10 @@ sca:
       - "**/dependency-check-report.xml"
     expire_in: 1 week
   only:
-    - development
+    - test
 
 sast:
-  stage: sast
+  stage: quality
   script:
     - "echo '=== SAST: SpotBugs ==='"
     - mvn -v
@@ -80,10 +72,10 @@ sast:
       - "**/target/spotbugs.html"
     expire_in: 1 week
   only:
-    - development
+    - test
 
 build:
-  stage: build-test
+  stage: test-build-and-push
   # Shell Runner uses host environment directly (no need for Docker image)
   script:
     - echo "CI_REGISTRY=$CI_REGISTRY"
@@ -104,14 +96,14 @@ build:
     - du -ch ranking/ranking-controller/target/ranking-controller.jar
     - du -ch gomoku/gomoku-controller/target/gomoku-controller.jar
   only:
-    # Trigger only on develop branch changes
-    - development
+    # Trigger only on test branch changes
+    - test
 
 # ------------------------------
 # 3. Docker Test Stage
 # ------------------------------
 deploy-test:
-  stage: deploy-test
+  stage: test-deploy
   # Shell Runner uses host environment directly (no need for Docker image)
   script:
     - echo "CI_REGISTRY=$CI_REGISTRY"
@@ -120,14 +112,14 @@ deploy-test:
     # Deploy using docker-compose for testing
     - docker stack deploy -c docker-swarm-deploy-test.yml gomoku-stack-test
   only:
-    # Trigger only on develop branch changes
-    - development
+    # Trigger only on test branch changes
+    - test
 
 # ------------------------------
 # 4. DAST (OWASP ZAP Baseline)
 # ------------------------------
 dast:
-  stage: dast
+  stage: quality
   script:
     - "echo '=== DAST: Starting app stack (no host ports) ==='"
     - docker compose -p ci-dast -f docker-compose-dast.yml up -d
@@ -147,4 +139,4 @@ dast:
       - zap/zap-report.xml
     expire_in: 1 week
   only:
-    - development
+    - test

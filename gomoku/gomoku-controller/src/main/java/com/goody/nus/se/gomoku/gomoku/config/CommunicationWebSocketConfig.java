@@ -16,7 +16,11 @@ public class CommunicationWebSocketConfig implements WebSocketConfigurer {
 
     @Override
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
-        registry.addHandler(communicationWebSocketHandler, "/api/communication/stream")
+        // The gomoku service runs under server.servlet.context-path=/api/gomoku
+        // Register the handler at "/communication/stream" so the effective path is
+        // "/api/gomoku/communication/stream". The API Gateway rewrites
+        // "/api/communication/stream" (external) -> "/api/gomoku/communication/stream" (internal).
+        registry.addHandler(communicationWebSocketHandler, "/communication/stream")
                 .setAllowedOriginPatterns("*");
     }
 }
