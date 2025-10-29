@@ -13,6 +13,10 @@ services:
     environment:
       JAVA_OPT: "-Dspring.profiles.active=test"
       SERVER_PORT: 8080
+      # WebRTC TURN configuration (optional but recommended)
+      TURN_HOST: ${TURN_HOST:-turn.goodyhao.me:3478}
+      TURN_SECRET: ${TURN_SECRET:-change-me-secret}
+      TURN_TTL: 3600
     restart: unless-stopped
 
   # User Controller Service
@@ -61,4 +65,26 @@ services:
     environment:
       JAVA_OPT: "-Dspring.profiles.active=test"
       SERVER_PORT: 8083
+    restart: unless-stopped
+
+  # TURN server for WebRTC relay (optional but recommended)
+  turn:
+    image: instrumentisto/coturn
+    container_name: turn
+    ports:
+      - "3478:3478"
+      - "3478:3478/udp"
+      - "49160-49200:49160-49200/udp"
+    command: [
+      "-n",
+      "--log-file=stdout",
+      "--realm=gomoku",
+      "--use-auth-secret",
+      "--static-auth-secret=${TURN_SECRET:-change-me-secret}",
+      "--no-cli",
+      "--no-tls",
+      "--min-port=49160",
+      "--max-port=49200",
+      "--fingerprint"
+    ]
     restart: unless-stopped
