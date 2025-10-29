@@ -76,7 +76,12 @@ public class GptAiController {
 
             HttpResponse<String> resp = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() / 100 != 2) {
-                log.warn("OpenAI error (attempt1): status={}, body={}", resp.statusCode(), truncate(resp.body()));
+                int status = resp.statusCode();
+                log.warn("OpenAI error (attempt1): status={}, body={}", status, truncate(resp.body()));
+                if (status == 429 || status / 100 == 5) {
+                    // Rate limit or server error: fall back immediately to heuristic move
+                    return ApiResult.success(heuristicMove(board, next));
+                }
                 // Fallback: retry without response_format in case of 400 from older route
                 payload.remove("response_format");
                 String body2 = MAPPER.writeValueAsString(payload);
@@ -89,21 +94,21 @@ public class GptAiController {
                         .build();
                 resp = http.send(request2, HttpResponse.BodyHandlers.ofString());
                 if (resp.statusCode() / 100 != 2) {
-                    log.warn("OpenAI error (attempt2): status={}, body={}", resp.statusCode(), truncate(resp.body()));
-                    return ApiResult.failed(502, "AI service error (" + resp.statusCode() + ")");
+                    status = resp.statusCode();
+                    log.warn("OpenAI error (attempt2): status={}, body={}", status, truncate(resp.body()));
+                    return ApiResult.success(heuristicMove(board, next));
                 }
             }
             Map<String, Object> json = MAPPER.readValue(resp.body(), new TypeReference<>(){});
             String content = extractMessageContent(json);
             AiMove move = MAPPER.readValue(content, AiMove.class);
             if (!isLegalMove(board, move)) {
-                // naive fallback: first empty near center
-                move = fallbackMove(board);
+                move = heuristicMove(board, next);
             }
             return ApiResult.success(move);
         } catch (Exception e) {
             log.warn("AI move error", e);
-            return ApiResult.failed(500, "Failed to get AI move");
+            return ApiResult.success(heuristicMove(req.getBoard(), req.getNext()));
         }
     }
 
@@ -129,6 +134,36 @@ public class GptAiController {
         // absolute fallback
         for (int r = 0; r < n; r++) for (int c = 0; c < n; c++) if (b[r][c] == 0) { AiMove m = new AiMove(); m.x = r; m.y = c; return m; }
         AiMove m = new AiMove(); m.x = 0; m.y = 0; return m;
+    }
+
+    private static AiMove heuristicMove(int[][] board, String next) {
+        int self = "BLACK".equalsIgnoreCase(next) ? 1 : 2;
+        int opp = self == 1 ? 2 : 1;
+        int n = board.length;
+        int bestR = -1, bestC = -1;
+        int bestScore = -1;
+        for (int r = 0; r < n; r++) {
+            for (int c = 0; c < n; c++) {
+                if (board[r][c] != 0) continue;
+                int score = 0;
+                // Neighbor influence within radius 1
+                for (int dr = -1; dr <= 1; dr++) {
+                    for (int dc = -1; dc <= 1; dc++) {
+                        if (dr == 0 && dc == 0) continue;
+                        int rr = r + dr, cc = c + dc;
+                        if (rr < 0 || rr >= n || cc < 0 || cc >= n) continue;
+                        if (board[rr][cc] == self) score += 3;
+                        if (board[rr][cc] == opp) score += 2;
+                    }
+                }
+                // Prefer center slightly
+                int mid = n / 2;
+                score += Math.max(0, 4 - (Math.abs(r - mid) + Math.abs(c - mid)));
+                if (score > bestScore) { bestScore = score; bestR = r; bestC = c; }
+            }
+        }
+        if (bestR >= 0) { AiMove m = new AiMove(); m.x = bestR; m.y = bestC; return m; }
+        return fallbackMove(board);
     }
 
     private static String compressBoard(int[][] board) {
