@@ -54,7 +54,7 @@ public class GptAiController {
             payload.put("response_format", Map.of("type", "json_object"));
 
             String sys = "You are a Gomoku AI. The board is 15x15. 0=empty, 1=black, 2=white. " +
-                    "Return a legal move as JSON: {\"x\":row,\"y\":col}. Only return JSON.";
+                    "Return a legal move as JSON: {\\\"x\\\":row,\\\"y\\\":col}. Only return JSON.";
             String user = "next=" + next + "; board=" + compressBoard(board);
             payload.put("messages", List.of(
                     Map.of("role", "system", "content", sys),
@@ -76,8 +76,22 @@ public class GptAiController {
 
             HttpResponse<String> resp = http.send(request, HttpResponse.BodyHandlers.ofString());
             if (resp.statusCode() / 100 != 2) {
-                log.warn("OpenAI error: status={}, body={}", resp.statusCode(), resp.body());
-                return ApiResult.failed(502, "AI service error");
+                log.warn("OpenAI error (attempt1): status={}, body={}", resp.statusCode(), truncate(resp.body()));
+                // Fallback: retry without response_format in case of 400 from older route
+                payload.remove("response_format");
+                String body2 = MAPPER.writeValueAsString(payload);
+                HttpRequest request2 = HttpRequest.newBuilder()
+                        .uri(URI.create(OPENAI_BASE + "/v1/chat/completions"))
+                        .header("Content-Type", "application/json")
+                        .header("Authorization", "Bearer " + apiKey)
+                        .timeout(Duration.ofSeconds(20))
+                        .POST(HttpRequest.BodyPublishers.ofString(body2, StandardCharsets.UTF_8))
+                        .build();
+                resp = http.send(request2, HttpResponse.BodyHandlers.ofString());
+                if (resp.statusCode() / 100 != 2) {
+                    log.warn("OpenAI error (attempt2): status={}, body={}", resp.statusCode(), truncate(resp.body()));
+                    return ApiResult.failed(502, "AI service error (" + resp.statusCode() + ")");
+                }
             }
             Map<String, Object> json = MAPPER.readValue(resp.body(), new TypeReference<>(){});
             String content = extractMessageContent(json);
@@ -91,6 +105,11 @@ public class GptAiController {
             log.warn("AI move error", e);
             return ApiResult.failed(500, "Failed to get AI move");
         }
+    }
+
+    private static String truncate(String s) {
+        if (s == null) return null;
+        return s.length() > 500 ? s.substring(0, 500) + "..." : s;
     }
 
     private static boolean isLegalMove(int[][] b, AiMove m) {
