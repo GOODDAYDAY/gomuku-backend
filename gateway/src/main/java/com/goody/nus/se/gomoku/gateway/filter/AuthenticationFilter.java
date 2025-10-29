@@ -39,9 +39,17 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Object> {
     public GatewayFilter apply(Object config) {
         return (exchange, chain) -> {
             String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+            // Support token via query param for SSE/EventSource where custom headers are not available
+            if (authHeader == null || authHeader.isEmpty()) {
+                String path = exchange.getRequest().getPath().value();
+                String token = exchange.getRequest().getQueryParams().getFirst("token");
+                if (token != null && !token.isBlank() && (path != null && path.contains("/api/gomoku/rtc/signal/subscribe"))) {
+                    authHeader = "Bearer " + token;
+                }
+            }
 
             if (authHeader == null || authHeader.isEmpty()) {
-                log.warn("Missing Authorization header");
+                log.warn("Missing Authorization (header or token query)");
                 exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
                 return exchange.getResponse().setComplete();
             }
