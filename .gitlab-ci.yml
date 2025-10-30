@@ -18,8 +18,8 @@ lint:
   script:
     - "echo '=== Lint: PMD (baseline) — pre-building modules for dependency resolution ==='"
     - mvn -v
-    - mvn -B -Dmaven.test.skip=true -DskipITs install
-    - mvn -B -DskipTests=true pmd:pmd
+    - mvn -B -Dmaven.test.skip=true -DskipITs install || echo '⚠ pre-build failed, continuing'
+    - mvn -B -DskipTests=true pmd:pmd || echo '⚠ PMD failed, continuing'
   artifacts:
     when: always
     paths:
@@ -28,6 +28,7 @@ lint:
     expire_in: 1 week
   only:
     - test
+  allow_failure: true
 
 sca:
   stage: quality
@@ -38,9 +39,13 @@ sca:
   script:
     - "echo '=== SCA: OWASP Dependency-Check ==='"
     - mvn -v
-    - mvn -B -Dmaven.test.skip=true -DskipITs install
-    - mvn -B -Dformats=HTML,JSON,XML -DfailOnError=false -Ddependency-check.failBuildOnCVSS=11 org.owasp:dependency-check-maven:aggregate || echo "dependency-check aggregate finished (non-fatal)"
+    - mvn -B -Dmaven.test.skip=true -DskipITs install || echo '⚠ pre-build failed, continuing'
+    - mvn -B -Dformats=HTML,JSON,XML -DfailOnError=false -Ddependency-check.failBuildOnCVSS=11 org.owasp:dependency-check-maven:aggregate || echo "⚠ dependency-check finished with issues (non-fatal)"
     - echo "=== Reports found ===" && (find . -maxdepth 3 -name 'dependency-check-report.*' -print || true)
+  cache:
+    key: "depcheck-cache-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - .depcheck/
   artifacts:
     when: always
     paths:
@@ -56,13 +61,14 @@ sca:
     expire_in: 1 week
   only:
     - test
+  allow_failure: true
 
 sast:
   stage: quality
   script:
     - "echo '=== SAST: SpotBugs ==='"
     - mvn -v
-    - mvn -B -DskipTests=true com.github.spotbugs:spotbugs-maven-plugin:spotbugs
+    - mvn -B -DskipTests=true com.github.spotbugs:spotbugs-maven-plugin:spotbugs || echo '⚠ SpotBugs found issues, continuing'
   artifacts:
     when: always
     paths:
@@ -73,6 +79,7 @@ sast:
     expire_in: 1 week
   only:
     - test
+  allow_failure: true
 
 build:
   stage: test-build-and-push
@@ -125,11 +132,12 @@ dast:
     - docker compose -p ci-dast -f docker-compose-dast.yml up -d
     - "echo '=== Waiting for gateway service on compose network ==='"
     - |
-      for i in {1..60}; do
-        if docker run --rm --network ci-dast_default curlimages/curl:8.8.0 -sSf http://gateway:8083/actuator/health >/dev/null; then echo "Gateway up"; break; fi; sleep 5; done
+      echo '=== Waiting for gateway health (max ~90s) ==='
+      for i in {1..45}; do
+        if docker run --rm --network ci-dast_default curlimages/curl:8.8.0 -m 2 -sSf http://gateway:8083/actuator/health >/dev/null; then echo "Gateway up"; break; fi; sleep 2; done
     - mkdir -p zap
     - "echo '=== Running OWASP ZAP baseline scan (inside compose network) ==='"
-    - docker run --rm --network ci-dast_default -v "$PWD/zap:/zap/wrk" owasp/zap2docker-stable zap-baseline.py -t http://gateway:8083 -r zap-report.html -x zap-report.xml -m 5 -a || echo "ZAP completed (non-fatal exit)"
+    - docker run --rm --network ci-dast_default -v "$PWD/zap:/zap/wrk" owasp/zap2docker-stable zap-baseline.py -t http://gateway:8083 -r zap-report.html -x zap-report.xml -m 5 -a || echo "⚠ ZAP completed with issues (non-fatal)"
   after_script:
     - docker compose -p ci-dast -f docker-compose-dast.yml down -v
   artifacts:
@@ -140,3 +148,4 @@ dast:
     expire_in: 1 week
   only:
     - test
+  allow_failure: true

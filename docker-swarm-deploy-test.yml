@@ -12,6 +12,9 @@ services:
       TURN_HOST: ${TURN_HOST:-turn.goodyhao.me:3478}
       TURN_SECRET: ${TURN_SECRET:-change-me-secret}
       TURN_TTL: 3600
+      LIVEKIT_URL: ${LIVEKIT_URL:-}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     networks:
       - gomoku-network
 
