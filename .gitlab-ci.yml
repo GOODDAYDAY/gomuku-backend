@@ -1,7 +1,7 @@
 stages:
   # Match frontend category structure
-  - test-build-and-push
   - quality
+  - test-build-and-push
   - test-deploy
 
 variables:
