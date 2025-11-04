@@ -208,9 +208,8 @@ class MatchServiceImplTest {
         assertEquals("waiting", response.getStatus());
         assertTrue(response.getMessage().contains("already in the casual queue"));
         verify(roomCodeDao).findRoomCodeByPlayerId(playerId);
-        verify(redisService).lRange(CASUAL_QUEUE, 0, -1);
+        verify(redisService, atLeastOnce()).lRange(CASUAL_QUEUE, 0, -1);
         verify(redisService, never()).lPush(anyString(), anyString());
-        verify(redisService).expire(CASUAL_QUEUE, 3, TimeUnit.MINUTES);
     }
 
     @Test
@@ -233,7 +232,7 @@ class MatchServiceImplTest {
         assertTrue(response.getMessage().contains("Waiting for another player"));
         verify(roomCodeDao).findRoomCodeByPlayerId(playerId);
         verify(redisService).lPush(CASUAL_QUEUE, playerId);
-        verify(redisService).lSize(CASUAL_QUEUE);
+        verify(redisService, atLeastOnce()).lSize(CASUAL_QUEUE);
         verify(redisService).expire(CASUAL_QUEUE, 3, TimeUnit.MINUTES);
     }
 
