@@ -1,4 +1,4 @@
-package com.itheima.utils;
+package com.dzh.utils;
 
 import com.aliyun.oss.*;
 import com.aliyun.oss.common.auth.CredentialsProviderFactory;

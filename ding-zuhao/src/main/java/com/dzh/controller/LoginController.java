@@ -1,9 +1,9 @@
-package com.itheima.controller;
+package com.dzh.controller;
 
-import com.itheima.pojo.Emp;
-import com.itheima.pojo.LoginInfo;
-import com.itheima.pojo.Result;
-import com.itheima.service.EmpService;
+import com.dzh.pojo.Emp;
+import com.dzh.pojo.LoginInfo;
+import com.dzh.pojo.Result;
+import com.dzh.service.EmpService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.PostMapping;
