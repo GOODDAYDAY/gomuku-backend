@@ -1,6 +1,7 @@
 package com.goody.nus.se.gomoku.mongo;
 
 import com.mongodb.client.MongoClient;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -18,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * @version 1.0, 2025/01/05
  * @since 1.0.0
  */
+@Disabled("Requires MongoDB connection")
 @SpringBootTest(classes = MongoTestApplication.class)
 @ConfigurationProperties
 class MongoConnectionTest {
