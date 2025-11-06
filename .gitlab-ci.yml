@@ -2,6 +2,7 @@ stages:
   # Match frontend category structure
   - quality
   - test-build-and-push
+  - performance-test 
   - test-deploy
 
 variables:
@@ -149,3 +150,20 @@ dast:
   only:
     - test
   allow_failure: true
+
+# ------------------------------
+# 5. JMeter Performance Test
+# ------------------------------
+performance-test:
+  stage: performance-test
+  image: justb4/jmeter:5.5
+  script:
+    - chmod +x jmeter/run_jmeter.sh
+    - ./jmeter/run_jmeter.sh
+  artifacts:
+    paths:
+      - jmeter/results/report
+    expire_in: 7 days
+  only:
+    - test
+
