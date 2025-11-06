@@ -3,7 +3,7 @@ set -e
 
 echo "=== Running JMeter Performance Test ==="
 
-JMETER_BIN=/opt/jmeter/bin/jmeter
+JMETER_BIN=/usr/local/bin/jmeter     # ✅ 正确路径
 TEST_PLAN=jmeter/gomoku_auto_login_logout_single.jmx
 RESULT_FILE=jmeter/results/result.jtl
 REPORT_DIR=jmeter/results/report
