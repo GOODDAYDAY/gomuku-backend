@@ -157,15 +157,16 @@ dast:
 performance-test:
   stage: performance-test
   script:
+    - which jmeter
     - echo "=== Installing JMeter ==="
-    - wget https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.2.tgz -O jmeter.tgz
+    #- wget https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.2.tgz -O jmeter.tgz
     - tar -xzf jmeter.tgz
     - export JMETER_HOME=apache-jmeter-5.6.2
     - export PATH=$JMETER_HOME/bin:$PATH
     - jmeter -v   # ✅ 确认 JMeter 已安装成功
     - echo "=== Running Performance Test ==="
     - chmod +x jmeter/run_jmeter.sh
-    - ./jmeter/run_jmeter.sh
+    - ./jmeter/run_jmeter.sh 
   artifacts:
     when: always
     paths:
