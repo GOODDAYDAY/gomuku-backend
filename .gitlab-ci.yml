@@ -156,14 +156,17 @@ dast:
 # ------------------------------
 performance-test:
   stage: performance-test
-  image: justb4/jmeter:5.5
+  image: justb4/jmeter:latest   #  官方 JMeter Docker 镜像
   script:
+    - echo "=== Running JMeter test ==="
+    - ls -R .
     - chmod +x jmeter/run_jmeter.sh
     - ./jmeter/run_jmeter.sh
   artifacts:
+    when: always
     paths:
-      - jmeter/results/report
-    expire_in: 7 days
+      - jmeter/results/
   only:
     - test
+
 
