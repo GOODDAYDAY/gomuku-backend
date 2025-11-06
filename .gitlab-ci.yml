@@ -152,16 +152,18 @@ dast:
   allow_failure: true
 
 # ------------------------------
-# 5. JMeter Performance Test
+# 5. JMeter Performance Test (Shell Runner)
 # ------------------------------
 performance-test:
   stage: performance-test
-  image: justb4/jmeter:latest   # 官方 JMeter Docker 镜像
   script:
-    - echo "=== Running JMeter test ==="
-    - ls -R .
-    #  修复 Windows CRLF 换行符（关键一步）
-    - sed -i 's/\r$//' jmeter/run_jmeter.sh
+    - echo "=== Installing JMeter ==="
+    - wget https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.2.tgz -O jmeter.tgz
+    - tar -xzf jmeter.tgz
+    - export JMETER_HOME=apache-jmeter-5.6.2
+    - export PATH=$JMETER_HOME/bin:$PATH
+    - jmeter -v   # ✅ 确认 JMeter 已安装成功
+    - echo "=== Running Performance Test ==="
     - chmod +x jmeter/run_jmeter.sh
     - ./jmeter/run_jmeter.sh
   artifacts:
@@ -170,4 +172,5 @@ performance-test:
       - jmeter/results/
   only:
     - test
+
 
