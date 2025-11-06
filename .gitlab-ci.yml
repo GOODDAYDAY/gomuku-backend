@@ -167,6 +167,8 @@ performance-test:
     - jmeter -v   # ✅ 确认 JMeter 已安装成功
     - echo "=== Running Performance Test ==="
     - ls
+    - pwd
+    - echo "=== pwd0 ==="
     - pwd jmeter/gomoku_auto_login_logout_single.jmx
     - echo "=== pwd1 ==="
     - pwd jmeter/results/result.jtl
