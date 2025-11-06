@@ -166,9 +166,20 @@ performance-test:
     - which jmeter
     - jmeter -v   # ✅ 确认 JMeter 已安装成功
     - echo "=== Running Performance Test ==="
+    - ls
+    - pwd jmeter/gomoku_auto_login_logout_single.jmx
+    - echo "=== pwd1 ==="
+    - pwd jmeter/results/result.jtl
+    - echo "=== pwd2 ==="
+    - pwd jmeter/results/report
+    - echo "=== pwd3 ==="
+    - ls
     - chmod +x jmeter/run_jmeter.sh
+    - echo "=== pwd4 ==="
     - ls jmeter/results/
+    - echo "=== pwd5 ==="
     - ./jmeter/run_jmeter.sh 
+    - echo "=== pwd6 ==="
 
   artifacts:
     when: always
