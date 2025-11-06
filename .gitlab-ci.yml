@@ -156,10 +156,12 @@ dast:
 # ------------------------------
 performance-test:
   stage: performance-test
-  image: justb4/jmeter:latest   #  官方 JMeter Docker 镜像
+  image: justb4/jmeter:latest   # 官方 JMeter Docker 镜像
   script:
     - echo "=== Running JMeter test ==="
     - ls -R .
+    #  修复 Windows CRLF 换行符（关键一步）
+    - sed -i 's/\r$//' jmeter/run_jmeter.sh
     - chmod +x jmeter/run_jmeter.sh
     - ./jmeter/run_jmeter.sh
   artifacts:
@@ -168,5 +170,4 @@ performance-test:
       - jmeter/results/
   only:
     - test
-
 
