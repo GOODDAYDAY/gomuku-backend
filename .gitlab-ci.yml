@@ -166,7 +166,9 @@ performance-test:
     - jmeter -v   # ✅ 确认 JMeter 已安装成功
     - echo "=== Running Performance Test ==="
     - chmod +x jmeter/run_jmeter.sh
+    - ls jmeter/results/
     - ./jmeter/run_jmeter.sh 
+
   artifacts:
     when: always
     paths:
