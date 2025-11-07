@@ -107,7 +107,6 @@ build:
   only:
     # Trigger only on test branch changes
     - test
-    - feature/split-gomoku
 
 # ------------------------------
 # 3. Docker Test Stage
@@ -124,7 +123,6 @@ deploy-test:
   only:
     # Trigger only on test branch changes
     - test
-    - feature/split-gomoku
 
 # ------------------------------
 # 4. DAST (OWASP ZAP Baseline)
