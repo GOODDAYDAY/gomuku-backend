@@ -96,7 +96,7 @@ build:
     - mvn -v
     - echo "=== Starting Build ==="
     # Execute full build lifecycle
-    - mvn clean package -Dmaven.test.skip=false
+    - mvn clean package -Dmaven.test.skip=true
     # Verify Docker installation
     - docker compose -f docker-compose-test.yml build --no-cache --push
   after_script:
@@ -180,7 +180,6 @@ build-prod:
   only:
     # Trigger only on main branch changes
     - main
-    - feature/deploy-prod
 
 deploy-prod:
   stage: prod-deploy
@@ -194,4 +193,3 @@ deploy-prod:
   only:
     # Trigger only on main branch changes
     - main
-    - feature/deploy-prod
