@@ -18,6 +18,28 @@ services:
     networks:
       - gomoku-network
 
+  # Match Controller Service
+  match-service:
+    image: 152.42.207.145:5000/gomoku-project/gomoku-controller-match:test
+    deploy:
+      mode: global
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
+      SERVER_PORT: 8084
+    networks:
+      - gomoku-network
+
+  # Room Controller Service
+  room-service:
+    image: 152.42.207.145:5000/gomoku-project/gomoku-controller-room:test
+    deploy:
+      mode: global
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
+      SERVER_PORT: 8085
+    networks:
+      - gomoku-network
+
   # User Controller Service
   user-service:
     image: 152.42.207.145:5000/gomoku-project/user-controller:test
