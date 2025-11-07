@@ -180,8 +180,28 @@ performance-test:
     - echo "=== pwd4 ==="
     - ls jmeter/results/
     - echo "=== pwd5 ==="
-    - ./jmeter/run_jmeter.sh 
+    #- ./jmeter/run_jmeter.sh 
+    - echo "=== Running JMeter Performance Test ==="
+    - export JMETER_BIN=$JMETER_HOME/bin/jmeter
+    - echo $JMETER_BIN
     - echo "=== pwd6 ==="
+    - export TEST_PLAN=jmeter/gomoku_auto_login_logout_single.jmx
+    - echo "==========pwd7============="
+    - ls -l $TEST_PLAN
+    - echo "==========pwd8============="
+    - export RESULT_FILE=jmeter/results/result.jtl
+    - echo $RESULT_FILE
+    - echo "==========pwd9============="
+    - export REPORT_DIR=jmeter/results/report
+    - ls -l $REPORT_DIR
+    - echo "==========pwd10============="
+    - rm -rf jmeter/results
+    - mkdir -p jmeter/results
+    - echo "==========pwd11============="
+    - $JMETER_BIN -n -t $TEST_PLAN -l $RESULT_FILE -e -o $REPORT_DIR
+    - echo "==========pwd12============="
+    - echo "✅ JMeter test execution completed"
+    - echo "📂 Report directory generated at: $REPORT_DIR"
 
   artifacts:
     when: always
