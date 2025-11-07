@@ -180,6 +180,8 @@ performance-test:
     - ls jmeter/results/
     - echo "=== pwd5 ==="
     - echo "=== Running JMeter Performance Test ==="
+    - rm -rf jmeter/results
+    - mkdir -p jmeter/results/report
     - export JMETER_BIN=$JMETER_HOME/bin/jmeter
     - echo $JMETER_BIN
     - echo "=== pwd6 ==="
@@ -193,11 +195,8 @@ performance-test:
     - export REPORT_DIR=jmeter/results/report
     - ls -l $REPORT_DIR
     - echo "==========pwd10============="
-    - rm -rf jmeter/results
-    - mkdir -p jmeter/results
-    - echo "==========pwd11============="
     - $JMETER_BIN -n -t $TEST_PLAN -l $RESULT_FILE -e -o $REPORT_DIR
-    - echo "==========pwd12============="
+    - echo "==========pwd11============="
   artifacts:
     when: always
     paths:
