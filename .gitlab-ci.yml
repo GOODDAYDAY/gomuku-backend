@@ -175,12 +175,10 @@ performance-test:
     - echo "=== pwd2 ==="
     - pwd jmeter/results/report
     - echo "=== pwd3 ==="
-    - ls
     - chmod +x jmeter/run_jmeter.sh
     - echo "=== pwd4 ==="
     - ls jmeter/results/
     - echo "=== pwd5 ==="
-    #- ./jmeter/run_jmeter.sh 
     - echo "=== Running JMeter Performance Test ==="
     - export JMETER_BIN=$JMETER_HOME/bin/jmeter
     - echo $JMETER_BIN
@@ -200,9 +198,6 @@ performance-test:
     - echo "==========pwd11============="
     - $JMETER_BIN -n -t $TEST_PLAN -l $RESULT_FILE -e -o $REPORT_DIR
     - echo "==========pwd12============="
-    - echo "✅ JMeter test execution completed"
-    - echo "📂 Report directory generated at: $REPORT_DIR"
-
   artifacts:
     when: always
     paths:
