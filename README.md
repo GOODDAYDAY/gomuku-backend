@@ -208,4 +208,4 @@ For support and questions:
 
 ---
 
-Built with ❤️ by the GoMuKu Team
+Built with ❤️ by the GoMuKu Team.

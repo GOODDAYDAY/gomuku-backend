@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -281,5 +282,215 @@ class RoomStateServiceImplTest {
                         || (result.getBlackPlayerId().equals(testPlayer2Id) && result.getWhitePlayerId().equals(testPlayer1Id)),
                 "Both players should be assigned, one as black and one as white"
         );
+    }
+
+    /**
+     * Test: Verify mode type is correctly stored
+     *
+     * <p>Verify that:
+     * <ul>
+     *   <li>Mode type (CASUAL, RANKED, PRIVATE) is properly stored</li>
+     * </ul>
+     */
+    @Test
+    void initializeGameState_ModeType_CasualMode() {
+        // Arrange
+        when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.empty());
+
+        GameDocument[] capturedDocument = new GameDocument[1];
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> {
+            capturedDocument[0] = invocation.getArgument(0);
+            return capturedDocument[0];
+        });
+
+        // Act
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "CASUAL");
+
+        // Assert
+        assertNotNull(result);
+        assertEquals("CASUAL", capturedDocument[0].getModeType());
+    }
+
+    /**
+     * Test: Verify mode type is correctly stored for RANKED mode
+     */
+    @Test
+    void initializeGameState_ModeType_RankedMode() {
+        // Arrange
+        when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.empty());
+
+        GameDocument[] capturedDocument = new GameDocument[1];
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> {
+            capturedDocument[0] = invocation.getArgument(0);
+            return capturedDocument[0];
+        });
+
+        // Act
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "RANKED");
+
+        // Assert
+        assertNotNull(result);
+        assertEquals("RANKED", capturedDocument[0].getModeType());
+    }
+
+    /**
+     * Test: Verify mode type is correctly stored for PRIVATE mode
+     */
+    @Test
+    void initializeGameState_ModeType_PrivateMode() {
+        // Arrange
+        when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.empty());
+
+        GameDocument[] capturedDocument = new GameDocument[1];
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> {
+            capturedDocument[0] = invocation.getArgument(0);
+            return capturedDocument[0];
+        });
+
+        // Act
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "PRIVATE");
+
+        // Assert
+        assertNotNull(result);
+        assertEquals("PRIVATE", capturedDocument[0].getModeType());
+    }
+
+    /**
+     * Test: Verify initial game state fields are correctly set
+     */
+    @Test
+    void initializeGameState_InitialFields_AreCorrectlySet() {
+        // Arrange
+        when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.empty());
+
+        GameDocument[] capturedDocument = new GameDocument[1];
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> {
+            capturedDocument[0] = invocation.getArgument(0);
+            return capturedDocument[0];
+        });
+
+        // Act
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "CASUAL");
+
+        // Assert
+        GameDocument doc = capturedDocument[0];
+        assertNotNull(doc);
+        assertEquals(testRoomId, doc.getRoomId());
+        assertFalse(doc.getBlackReady());
+        assertFalse(doc.getWhiteReady());
+        assertEquals(GameStatus.WAITING, doc.getStatus());
+        assertNull(doc.getDrawProposerColor());
+        assertNull(doc.getUndoProposerColor());
+        assertNull(doc.getLastAction());
+        assertNotNull(doc.getActionHistory());
+        assertTrue(doc.getActionHistory().isEmpty());
+        assertEquals(0L, doc.getVersion());
+        assertNotNull(doc.getCreateTime());
+        assertNotNull(doc.getUpdateTime());
+        assertNotNull(doc.getCurrentState());
+    }
+
+    /**
+     * Test: Verify empty game state snapshot is created
+     */
+    @Test
+    void initializeGameState_CurrentState_IsEmpty() {
+        // Arrange
+        when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.empty());
+
+        GameDocument[] capturedDocument = new GameDocument[1];
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> {
+            capturedDocument[0] = invocation.getArgument(0);
+            return capturedDocument[0];
+        });
+
+        // Act
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "CASUAL");
+
+        // Assert
+        assertNotNull(result.getCurrentState());
+        assertNotNull(result.getCurrentState().getBoard());
+        assertEquals(0, result.getCurrentState().getTotalMoves());
+    }
+
+    /**
+     * Test: Verify timestamps are set correctly
+     */
+    @Test
+    void initializeGameState_Timestamps_AreSet() {
+        // Arrange
+        when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.empty());
+
+        long beforeTime = System.currentTimeMillis();
+
+        GameDocument[] capturedDocument = new GameDocument[1];
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> {
+            capturedDocument[0] = invocation.getArgument(0);
+            return capturedDocument[0];
+        });
+
+        // Act
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "CASUAL");
+
+        long afterTime = System.currentTimeMillis();
+
+        // Assert
+        assertNotNull(result.getCreateTime());
+        assertNotNull(result.getUpdateTime());
+        assertTrue(result.getCreateTime() >= beforeTime && result.getCreateTime() <= afterTime);
+        assertTrue(result.getUpdateTime() >= beforeTime && result.getUpdateTime() <= afterTime);
+        assertEquals(result.getCreateTime(), result.getUpdateTime());
+    }
+
+    /**
+     * Test: Multiple calls with different roomIds should create different documents
+     */
+    @Test
+    void initializeGameState_DifferentRoomIds_CreateSeparateDocuments() {
+        // Arrange
+        Long roomId1 = 1001L;
+        Long roomId2 = 1002L;
+
+        when(gameRepository.findByRoomId(roomId1)).thenReturn(Optional.empty());
+        when(gameRepository.findByRoomId(roomId2)).thenReturn(Optional.empty());
+
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        GameDocument result1 = roomStateService.initializeGameState(roomId1, testPlayer1Id, testPlayer2Id, "CASUAL");
+        GameDocument result2 = roomStateService.initializeGameState(roomId2, testPlayer1Id, testPlayer2Id, "RANKED");
+
+        // Assert
+        assertNotNull(result1);
+        assertNotNull(result2);
+        assertEquals(roomId1, result1.getRoomId());
+        assertEquals(roomId2, result2.getRoomId());
+        verify(gameRepository, times(2)).save(any(GameDocument.class));
+    }
+
+    /**
+     * Test: Color assignment uses timestamp for randomness (even timestamp)
+     */
+    @Test
+    void initializeGameState_ColorAssignment_RandomnessVerification() {
+        // Arrange
+        when(gameRepository.findByRoomId(testRoomId)).thenReturn(Optional.empty());
+
+        // We can't control the exact timestamp, but we can verify both scenarios are possible
+        // by running the test multiple times conceptually, or just verify the assignment is valid
+        when(gameRepository.save(any(GameDocument.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        // Act
+        GameDocument result = roomStateService.initializeGameState(testRoomId, testPlayer1Id, testPlayer2Id, "CASUAL");
+
+        // Assert
+        // Verify that one player is black and the other is white
+        boolean player1IsBlack = result.getBlackPlayerId().equals(testPlayer1Id);
+        boolean player2IsWhite = result.getWhitePlayerId().equals(testPlayer2Id);
+        boolean player1IsWhite = result.getWhitePlayerId().equals(testPlayer1Id);
+        boolean player2IsBlack = result.getBlackPlayerId().equals(testPlayer2Id);
+
+        // Either player1 is black and player2 is white, or vice versa
+        assertTrue((player1IsBlack && player2IsWhite) || (player1IsWhite && player2IsBlack));
     }
 }

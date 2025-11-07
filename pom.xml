@@ -301,6 +301,13 @@
           <suppressionFiles/>
           <!-- Use NVD API key from environment to speed downloads -->
           <nvdApiKey>${env.NVD_API_KEY}</nvdApiKey>
+          <!-- Persist CVE database to a cacheable directory so CI doesn't re-download every run -->
+          <dataDirectory>${session.executionRootDirectory}/.depcheck</dataDirectory>
+          <!-- Only refresh NVD if older than 168 hours (7 days) -->
+          <cveValidForHours>168</cveValidForHours>
+          <!-- Disable analyzers we don't need for Java backend to reduce external fetches -->
+          <retireJsAnalyzerEnabled>false</retireJsAnalyzerEnabled>
+          <nodeAuditAnalyzerEnabled>false</nodeAuditAnalyzerEnabled>
         </configuration>
       </plugin>
     </plugins>

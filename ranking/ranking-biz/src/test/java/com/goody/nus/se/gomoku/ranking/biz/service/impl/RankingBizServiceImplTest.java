@@ -229,27 +229,18 @@ class RankingBizServiceImplTest {
 
         // 4. Create ScoreRule (score changes for RANKED mode only)
         scoreRuleService.save(ScoreRuleDTO.builder()
-                .modeType("RANKED")
-                .matchResult("WIN")
-                .scoreValue(25)
                 .description("Ranked win score")
                 .createdTime(LocalDateTime.now())
                 .updatedTime(LocalDateTime.now())
                 .build());
 
         scoreRuleService.save(ScoreRuleDTO.builder()
-                .modeType("RANKED")
-                .matchResult("LOSE")
-                .scoreValue(-15)
                 .description("Ranked lose score")
                 .createdTime(LocalDateTime.now())
                 .updatedTime(LocalDateTime.now())
                 .build());
 
         scoreRuleService.save(ScoreRuleDTO.builder()
-                .modeType("RANKED")
-                .matchResult("DRAW")
-                .scoreValue(0)
                 .description("Ranked draw score")
                 .createdTime(LocalDateTime.now())
                 .updatedTime(LocalDateTime.now())

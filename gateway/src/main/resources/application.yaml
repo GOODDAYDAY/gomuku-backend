@@ -65,6 +65,32 @@ spring:
                 - StripPrefix=0
                 - name: AuthenticationFilter
 
+            # ---------- Match Service ----------
+            - id: match-service
+              uri: http://127.0.0.1:8084
+              predicates:
+                - Path=/api/gomoku/match/**
+              filters:
+                - StripPrefix=0
+                - name: AuthenticationFilter
+
+            # ---------- Room Service ----------
+            - id: room-service
+              uri: http://127.0.0.1:8085
+              predicates:
+                - Path=/api/gomoku/lobby/**
+              filters:
+                - StripPrefix=0
+                - name: AuthenticationFilter
+
+            - id: room-service-player
+              uri: http://127.0.0.1:8085
+              predicates:
+                - Path=/api/gomoku/player/**
+              filters:
+                - StripPrefix=0
+                - name: AuthenticationFilter
+
             # ---------- Gomoku Service ----------
             - id: gomoku-service
               uri: http://127.0.0.1:8080
@@ -74,12 +100,7 @@ spring:
                 - StripPrefix=0
                 - name: AuthenticationFilter
 
-            - id: gomoku-communication
-              uri: http://gomoku-service:8080
-              predicates:
-                - Path=/api/communication/**
-              filters:
-                - StripPrefix=0
+            # (Legacy communication routes removed; using REST+SSE under /api/gomoku/rtc/**)
 
             # ---------- Ranking Service ----------
             - id: ranking-service-leaderboard
