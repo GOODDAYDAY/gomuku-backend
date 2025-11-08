@@ -109,6 +109,7 @@ build:
   only:
     # Trigger only on test branch changes
     - test
+    - feature/deploy-prod
 
 # ------------------------------
 # 3. Docker Test Stage
@@ -125,6 +126,7 @@ deploy-test:
   only:
     # Trigger only on test branch changes
     - test
+    - feature/deploy-prod
 
 # ------------------------------
 # 4. DAST (OWASP ZAP Baseline)
