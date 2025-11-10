@@ -23,6 +23,38 @@ services:
       LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-}
     restart: unless-stopped
 
+  # Match Controller Service
+  match-service:
+    image: 152.42.207.145:5000/gomoku-project/gomoku-controller-match:test
+    build:
+      context: .
+      dockerfile: gomoku/gomoku-controller-match/Dockerfile
+      args:
+        JAR_FILE: gomoku/gomoku-controller-match/target/gomoku-controller-match.jar
+    container_name: gomoku-controller-match
+    ports:
+      - "8084:8084"
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
+      SERVER_PORT: 8084
+    restart: unless-stopped
+
+  # Room Controller Service
+  room-service:
+    image: 152.42.207.145:5000/gomoku-project/gomoku-controller-room:test
+    build:
+      context: .
+      dockerfile: gomoku/gomoku-controller-room/Dockerfile
+      args:
+        JAR_FILE: gomoku/gomoku-controller-room/target/gomoku-controller-room.jar
+    container_name: gomoku-controller-room
+    ports:
+      - "8085:8085"
+    environment:
+      JAVA_OPT: "-Dspring.profiles.active=test"
+      SERVER_PORT: 8085
+    restart: unless-stopped
+
   # User Controller Service
   user-service:
     image: 152.42.207.145:5000/gomoku-project/user-controller:test

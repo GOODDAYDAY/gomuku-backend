@@ -19,6 +19,19 @@ package "gomoku-controller" {
     + startMatch(request, playerId): ApiResult<MatchResponse>
     + cancelMatch(playerId): ApiResult<CancelMatchResponse>
   }
+
+  class GptAiController {
+    - http: HttpClient
+    - OPENAI_API_KEY: String
+    - OPENAI_BASE: String
+    - OPENAI_MODEL: String
+    + suggestMove(request): ApiResult<AiMove>
+    - findImmediateWin(board, player): AiMove
+    - topCandidates(board, me, k, style): List<ScoredMove>
+    - chooseWithGpt(board, next, candidates): AiMove
+    - scoreMove(board, r, c, player): int
+    - heuristicMove(board, next): AiMove
+  }
 }
 
 package "gomoku-biz" {
@@ -198,12 +211,45 @@ package "gomoku-api" {
     - roomId: Long
     - roomCode: String
   }
+
+  class AiRequest {
+    - board: int[][]
+    - next: String
+    - k: Integer
+    - style: String
+  }
+
+  class AiMove {
+    - x: int
+    - y: int
+  }
+
+  class ScoredMove {
+    - x: int
+    - y: int
+    - score: int
+    + toMove(): AiMove
+  }
+
+  enum Style {
+    OFFENSE
+    BALANCE
+    DEFENSE
+    - a: int
+    - d: int
+    + combine(sMe, sOpp): int
+    + from(s): Style
+  }
 }
 
 ' Relationships
 GameController --> IGameService
 RoomController --> IRoomBizService
 MatchController --> IMatchBizService
+GptAiController ..> AiRequest
+GptAiController ..> AiMove
+GptAiController ..> ScoredMove
+GptAiController ..> Style
 
 GameServiceImpl --> GameRepository
 GameServiceImpl --> ValidateChain
