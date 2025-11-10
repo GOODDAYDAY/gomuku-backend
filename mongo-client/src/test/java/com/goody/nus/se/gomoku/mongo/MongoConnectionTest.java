@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.fail;
  * @version 1.0, 2025/01/05
  * @since 1.0.0
  */
-@Disabled("Requires MongoDB connection")
+@Disabled("Disabled until MongoDB server is available for testing")
 @SpringBootTest(classes = MongoTestApplication.class)
 @ConfigurationProperties
 class MongoConnectionTest {

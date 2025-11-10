@@ -4,6 +4,7 @@ left to right direction
 
 actor "Player" as Player
 actor "Match System" as MatchSys
+actor "AI Robot" as AIRobot
 
 rectangle "Gomoku Game System" {
 
@@ -16,6 +17,12 @@ rectangle "Gomoku Game System" {
   rectangle "Matchmaking" {
     usecase "Start Matching" as UC4
     usecase "Cancel Matching" as UC5
+  }
+
+  rectangle "AI Practice Mode" {
+    usecase "Play with AI" as UC16
+    usecase "Request AI Move" as UC17
+    usecase "Configure AI Style" as UC18
   }
 
   rectangle "Game Play" {
@@ -48,6 +55,12 @@ Player --> UC9
 Player --> UC10
 Player --> UC11
 Player --> UC12
+Player --> UC16
+Player --> UC18
+
+' AI Robot interactions
+AIRobot --> UC17
+AIRobot --> UC7
 
 ' Include relationships
 UC4 ..> UC1 : <<include>>\ncreate room when matched
@@ -57,10 +70,14 @@ UC7 ..> UC13 : <<include>>
 UC7 ..> UC15 : <<include>>
 UC9 ..> UC14 : <<include>>
 UC10 ..> UC14 : <<include>>
+UC16 ..> UC1 : <<include>>\ncreate practice room
+UC16 ..> UC17 : <<include>>\nAI suggests moves
+UC17 ..> UC7 : <<include>>\nexecute AI move
 
 ' Extend relationships
 UC8 ..> UC3 : <<extend>>\nauto leave when surrender
 UC13 ..> UC3 : <<extend>>\nauto leave when game ends
+UC18 ..> UC17 : <<extend>>\ncustomize AI behavior
 
 ' System actor
 MatchSys ..> UC4 : monitors
@@ -69,6 +86,12 @@ note right of "Room Management"
   Players can create private rooms
   and invite others by room code,
   or use matchmaking system
+end note
+
+note right of "AI Practice Mode"
+  GPT-powered AI opponent for practice.
+  Not used in ranked games.
+  Supports OFFENSE, BALANCE, DEFENSE styles.
 end note
 
 note right of "Game Play"
