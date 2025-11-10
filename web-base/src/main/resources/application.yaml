@@ -14,7 +14,7 @@ management:
     prometheus:
       enabled: true
   server:
-    port: 8081
+    port: 8080
   metrics:
     tags:
       application: web-base
