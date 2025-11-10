@@ -103,6 +103,8 @@ build:
     - du -ch user/user-controller/target/user-controller.jar
     - du -ch ranking/ranking-controller/target/ranking-controller.jar
     - du -ch gomoku/gomoku-controller/target/gomoku-controller.jar
+    - du -ch gomoku/gomoku-controller-match/target/gomoku-controller-match.jar
+    - du -ch gomoku/gomoku-controller-room/target/gomoku-controller-room.jar
   only:
     # Trigger only on test branch changes
     - test
