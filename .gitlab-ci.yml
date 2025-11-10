@@ -2,6 +2,7 @@ stages:
   # Match frontend category structure
   - quality
   - test-build-and-push
+  - performance-test 
   - test-deploy
 
 variables:
@@ -151,3 +152,58 @@ dast:
   only:
     - test
   allow_failure: true
+
+# ------------------------------
+# 5. JMeter Performance Test (Shell Runner)
+# ------------------------------
+performance-test:
+  stage: performance-test
+  script:
+   # - which jmeter
+    - echo "=== Installing JMeter ==="
+    - wget https://archive.apache.org/dist/jmeter/binaries/apache-jmeter-5.6.2.tgz -O jmeter.tgz
+    - tar -xzf jmeter.tgz
+    - export JMETER_HOME=apache-jmeter-5.6.2
+    - export PATH=$JMETER_HOME/bin:$PATH
+    - which jmeter
+    - jmeter -v   # ✅ 确认 JMeter 已安装成功
+    - echo "=== Running Performance Test ==="
+    - ls
+    - pwd
+    - echo "=== pwd0 ==="
+    - pwd jmeter/gomoku_auto_login_logout_single.jmx
+    - echo "=== pwd1 ==="
+    - pwd jmeter/results/result.jtl
+    - echo "=== pwd2 ==="
+    - pwd jmeter/results/report
+    - echo "=== pwd3 ==="
+    - chmod +x jmeter/run_jmeter.sh
+    - echo "=== pwd4 ==="
+    - ls jmeter/results/
+    - echo "=== pwd5 ==="
+    - echo "=== Running JMeter Performance Test ==="
+    - rm -rf jmeter/results
+    - mkdir -p jmeter/results/report
+    - export JMETER_BIN=$JMETER_HOME/bin/jmeter
+    - echo $JMETER_BIN
+    - echo "=== pwd6 ==="
+    - export TEST_PLAN=jmeter/gomoku_auto_login_logout_single.jmx
+    - echo "==========pwd7============="
+    - ls -l $TEST_PLAN
+    - echo "==========pwd8============="
+    - export RESULT_FILE=jmeter/results/result.jtl
+    - echo $RESULT_FILE
+    - echo "==========pwd9============="
+    - export REPORT_DIR=jmeter/results/report
+    - ls -l $REPORT_DIR
+    - echo "==========pwd10============="
+    - $JMETER_BIN -n -t $TEST_PLAN -l $RESULT_FILE -e -o $REPORT_DIR
+    - echo "==========pwd11============="
+  artifacts:
+    when: always
+    paths:
+      - jmeter/results/
+  only:
+    - test
+
+
