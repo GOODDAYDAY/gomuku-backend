@@ -220,7 +220,7 @@ performance-test-phase2:
   script:
     - echo "=== Performance Test Phase 2 Matching Room ==="
     - cd locust
-    - locust -f phase2_matching_room.py --host=https://test-api-gomoku.goodyhao.me --users=200 --spawn-rate=5 --run-time=1m --headless || true
+    - locust -f phase2_matching_room.py --host=https://test-api-gomoku.goodyhao.me --users=200 --spawn-rate=2 --run-time=1m --headless || true
   only:
     - test
     - feature/deploy-prod
@@ -233,7 +233,7 @@ performance-test-phase3:
   script:
     - echo "=== Performance Test Phase 3 Full Game ==="
     - cd locust
-    - locust -f phase3_full_game.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=10 --run-time=1m --headless || true
+    - locust -f phase3_full_game.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=2 --run-time=1m --headless || true
   only:
     - test
     - feature/deploy-prod
