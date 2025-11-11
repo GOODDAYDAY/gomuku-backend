@@ -1,0 +1,37 @@
+# User data files
+phase1_users.json
+phase2_*.json
+phase3_*.json
+phase4_*.json
+test_users.json
+
+# Locust output files
+*.log
+*.csv
+*.html
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test results
+results/
+reports/
