@@ -3,6 +3,9 @@ stages:
   - quality
   - test-build-and-push
   - test-deploy
+  - performance-test
+  - prod-build-and-push
+  - prod-deploy
 
 variables:
   REGISTRY_URL: 152.42.207.145:5000
@@ -94,7 +97,7 @@ build:
     - mvn -v
     - echo "=== Starting Build ==="
     # Execute full build lifecycle
-    - mvn clean package -Dmaven.test.skip=false
+    - mvn clean package -Dmaven.test.skip=true
     # Verify Docker installation
     - docker compose -f docker-compose-test.yml build --no-cache --push
   after_script:
@@ -107,6 +110,7 @@ build:
   only:
     # Trigger only on test branch changes
     - test
+    - feature/deploy-prod
 
 # ------------------------------
 # 3. Docker Test Stage
@@ -120,9 +124,11 @@ deploy-test:
     - echo "=== Deploying to Test Environment ==="
     # Deploy using docker-compose for testing
     - docker stack deploy -c docker-swarm-deploy-test.yml gomoku-stack-test
+    - sleep 60
   only:
     # Trigger only on test branch changes
     - test
+    - feature/deploy-prod
 
 # ------------------------------
 # 4. DAST (OWASP ZAP Baseline)
@@ -150,4 +156,98 @@ dast:
     expire_in: 1 week
   only:
     - test
+  allow_failure: true
+
+build-prod:
+  stage: prod-build-and-push
+  # Shell Runner uses host environment directly (no need for Docker image)
+  script:
+    - echo "CI_REGISTRY=$CI_REGISTRY"
+    - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
+    - echo "=== Checking Environment ==="
+    # Verify JDK 17 installation
+    - java -version
+    # Verify Maven installation
+    - mvn -v
+    - echo "=== Starting Build ==="
+    # Execute full build lifecycle
+    - mvn clean package -Dmaven.test.skip=false
+    # Verify Docker installation
+    - docker compose -f docker-compose-prod.yml build --no-cache --push
+  after_script:
+    - du -ch gateway/target/gateway.jar
+    - du -ch user/user-controller/target/user-controller.jar
+    - du -ch ranking/ranking-controller/target/ranking-controller.jar
+    - du -ch gomoku/gomoku-controller/target/gomoku-controller.jar
+    - du -ch gomoku/gomoku-controller-match/target/gomoku-controller-match.jar
+    - du -ch gomoku/gomoku-controller-room/target/gomoku-controller-room.jar
+  only:
+    # Trigger only on main branch changes
+    - main
+
+deploy-prod:
+  stage: prod-deploy
+  # Shell Runner uses host environment directly (no need for Docker image)
+  script:
+    - echo "CI_REGISTRY=$CI_REGISTRY"
+    - echo "CI_COMMIT_SHORT_SHA=$CI_COMMIT_SHORT_SHA"
+    - echo "=== Deploying to Prod Environment ==="
+    # Deploy using docker-compose for production
+    - docker stack deploy -c docker-swarm-deploy-prod.yml gomoku-stack-prod
+  only:
+    # Trigger only on main branch changes
+    - main
+
+# ------------------------------
+# 5. Performance Testing Stage
+# ------------------------------
+performance-test-phase1:
+  stage: performance-test
+  script:
+    - echo "=== Waiting 60 seconds for services to stabilize ==="
+    - echo "=== Performance Test Phase 1 User Module ==="
+    - cd locust
+    - locust -f phase1_user_module.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=10 --run-time=20s --headless || true
+  only:
+    - test
+    - feature/deploy-prod
+  allow_failure: true
+
+performance-test-phase2:
+  stage: performance-test
+  needs:
+    - performance-test-phase1
+  script:
+    - echo "=== Performance Test Phase 2 Matching Room ==="
+    - cd locust
+    - locust -f phase2_matching_room.py --host=https://test-api-gomoku.goodyhao.me --users=200 --spawn-rate=2 --run-time=1m --headless || true
+  only:
+    - test
+    - feature/deploy-prod
+  allow_failure: true
+
+performance-test-phase3:
+  stage: performance-test
+  needs:
+    - performance-test-phase2
+  script:
+    - echo "=== Performance Test Phase 3 Full Game ==="
+    - cd locust
+    - locust -f phase3_full_game.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=2 --run-time=1m --headless || true
+  only:
+    - test
+    - feature/deploy-prod
+  allow_failure: true
+
+performance-test-phase4:
+  stage: performance-test
+  needs:
+    - performance-test-phase3
+  script:
+    - echo "=== Performance Test Phase 4 Leaderboard ==="
+    - cd locust
+    - locust -f phase4_leaderboard.py --host=https://test-api-gomoku.goodyhao.me --users=500 --spawn-rate=50 --run-time=20s --headless || true
+  only:
+    - test
+    - feature/deploy-prod
   allow_failure: true

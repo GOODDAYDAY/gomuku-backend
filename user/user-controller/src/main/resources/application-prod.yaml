@@ -1,0 +1,51 @@
+server:
+  servlet:
+    context-path: /api/user
+  port: 8091
+
+spring:
+  application.name: user
+  datasource:
+    url: jdbc:mysql://db-mysql-sgp1-10609-do-user-25639256-0.f.db.ondigitalocean.com:25060/user?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8
+    username: doadmin
+    password: AVNS_pD7RPxC_0oNKGVW5g9J
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      minimum-idle: 1
+      maximum-pool-size: 2
+# mybatis name rule
+mybatis:
+  configuration:
+    map-underscore-to-camel-case: true
+
+# JWT configuration
+# Note: JWT uses refresh_token from database as signing key, not a fixed secret
+jwt:
+  expiration: 86400000 # 24 hours in milliseconds
+sendgrid:
+  verify-switch-off: false
+  api-key: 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
+  from-email: no-reply@goodyhao.me
+
+# Redisson Configuration Example
+redisson:
+  # Enable Redis (set to false to disable)
+  enabled: true
+
+  # Redis mode: SINGLE, CLUSTER, SENTINEL
+  mode: SINGLE
+  # Redis password (optional)
+  password: 3U6aPkUJr2J5ML9jjG4TiN2k9W0qebQI
+
+  # Connection pool settings
+  connection-pool-size: 5
+  connection-minimum-idle-size: 1
+
+  # Timeout settings (milliseconds)
+  timeout: 3000
+  connect-timeout: 10000
+
+  # Single server configuration
+  single:
+    address: redis://redis.goodyhao.me:8200
+    database: 0
