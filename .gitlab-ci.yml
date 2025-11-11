@@ -110,7 +110,6 @@ build:
   only:
     # Trigger only on test branch changes
     - test
-    - feature/deploy-prod
 
 # ------------------------------
 # 3. Docker Test Stage
@@ -128,7 +127,6 @@ deploy-test:
   only:
     # Trigger only on test branch changes
     - test
-    - feature/deploy-prod
 
 # ------------------------------
 # 4. DAST (OWASP ZAP Baseline)
@@ -210,7 +208,6 @@ performance-test-phase1:
     - locust -f phase1_user_module.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=10 --run-time=20s --headless || true
   only:
     - test
-    - feature/deploy-prod
   allow_failure: true
 
 performance-test-phase2:
@@ -223,7 +220,6 @@ performance-test-phase2:
     - locust -f phase2_matching_room.py --host=https://test-api-gomoku.goodyhao.me --users=200 --spawn-rate=2 --run-time=1m --headless || true
   only:
     - test
-    - feature/deploy-prod
   allow_failure: true
 
 performance-test-phase3:
@@ -236,7 +232,6 @@ performance-test-phase3:
     - locust -f phase3_full_game.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=2 --run-time=1m --headless || true
   only:
     - test
-    - feature/deploy-prod
   allow_failure: true
 
 performance-test-phase4:
@@ -249,5 +244,4 @@ performance-test-phase4:
     - locust -f phase4_leaderboard.py --host=https://test-api-gomoku.goodyhao.me --users=500 --spawn-rate=50 --run-time=20s --headless || true
   only:
     - test
-    - feature/deploy-prod
   allow_failure: true
