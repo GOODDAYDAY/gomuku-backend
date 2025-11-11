@@ -205,7 +205,7 @@ performance-test-phase1:
   stage: performance-test
   script:
     - echo "=== Waiting 60 seconds for services to stabilize ==="
-    - echo "=== Performance Test Phase 1: User Module ==="
+    - echo "=== Performance Test Phase 1 User Module ==="
     - cd locust
     - locust -f phase1_user_module.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=10 --run-time=20s --headless
   only:
@@ -218,7 +218,7 @@ performance-test-phase2:
   needs:
     - performance-test-phase1
   script:
-    - echo "=== Performance Test Phase 2: Matching Room ==="
+    - echo "=== Performance Test Phase 2 Matching Room ==="
     - cd locust
     - locust -f phase2_matching_room.py --host=https://test-api-gomoku.goodyhao.me --users=200 --spawn-rate=5 --run-time=1m --headless
   artifacts:
@@ -237,7 +237,7 @@ performance-test-phase3:
   needs:
     - performance-test-phase2
   script:
-    - echo "=== Performance Test Phase 3: Full Game ==="
+    - echo "=== Performance Test Phase 3 Full Game ==="
     - cd locust
     - locust -f phase3_full_game.py --host=https://test-api-gomoku.goodyhao.me --users=100 --spawn-rate=10 --run-time=1m --headless
   only:
@@ -250,7 +250,7 @@ performance-test-phase4:
   needs:
     - performance-test-phase3
   script:
-    - echo "=== Performance Test Phase 4: Leaderboard ==="
+    - echo "=== Performance Test Phase 4 Leaderboard ==="
     - cd locust
     - locust -f phase4_leaderboard.py --host=https://test-api-gomoku.goodyhao.me --users=500 --spawn-rate=50 --run-time=20s --headless
   only:
