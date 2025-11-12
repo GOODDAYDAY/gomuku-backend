@@ -19,9 +19,19 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Unit test for {@link RoomCodeServiceImpl}
@@ -79,6 +89,72 @@ class RoomCodeServiceImplTest {
         assertNotNull(roomCode);
         assertEquals(6, roomCode.length());
         verify(roomCodeDao, times(4)).exists(anyString());
+        verify(roomCodeDao, times(1)).createRoomCode(anyString(), eq(3));
+    }
+
+    @Test
+    void createRoom_Success_OnSecondTry() {
+        // Given - first attempt fails, second succeeds
+        when(roomCodeDao.exists(anyString()))
+                .thenReturn(true)
+                .thenReturn(false);
+
+        // When
+        String roomCode = roomCodeService.createRoom();
+
+        // Then
+        assertNotNull(roomCode);
+        assertEquals(6, roomCode.length());
+        verify(roomCodeDao, times(2)).exists(anyString());
+        verify(roomCodeDao, times(1)).createRoomCode(anyString(), eq(3));
+    }
+
+    @Test
+    void createRoom_Success_OnNinthTry() {
+        // Given - first 8 attempts fail, 9th succeeds (testing loop continues)
+        when(roomCodeDao.exists(anyString()))
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(false);
+
+        // When
+        String roomCode = roomCodeService.createRoom();
+
+        // Then
+        assertNotNull(roomCode);
+        assertEquals(6, roomCode.length());
+        verify(roomCodeDao, times(9)).exists(anyString());
+        verify(roomCodeDao, times(1)).createRoomCode(anyString(), eq(3));
+    }
+
+    @Test
+    void createRoom_Success_OnTenthTry() {
+        // Given - first 9 attempts fail, 10th (last) succeeds
+        when(roomCodeDao.exists(anyString()))
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(true)
+                .thenReturn(false);
+
+        // When
+        String roomCode = roomCodeService.createRoom();
+
+        // Then
+        assertNotNull(roomCode);
+        assertEquals(6, roomCode.length());
+        verify(roomCodeDao, times(10)).exists(anyString());
         verify(roomCodeDao, times(1)).createRoomCode(anyString(), eq(3));
     }
 
@@ -310,6 +386,30 @@ class RoomCodeServiceImplTest {
         verify(roomCodeDao).exists("123456");
         verify(roomCodeDao).getPlayersByRoom("123456");
         verify(roomCodeDao, never()).addPlayerToRoom(anyString(), anyString());
+    }
+
+    @Test
+    void joinRoom_PlayerAlreadyIn_MoreThanTwoPlayers() {
+        // Given - Player is already in room with more than 2 players (edge case)
+        JoinRoomRequest request = new JoinRoomRequest();
+        request.setRoomCode("123456");
+        String playerId = "100";
+        List<String> players = Arrays.asList("100", "200", "300");
+
+        when(roomCodeDao.exists("123456")).thenReturn(true);
+        when(roomCodeDao.getPlayersByRoom("123456")).thenReturn(players);
+
+        // When
+        JoinRoomResponse response = roomCodeService.joinRoom(request, playerId);
+
+        // Then
+        assertNotNull(response);
+        assertEquals("full", response.getStatus());
+        assertEquals(players, response.getPlayers());
+        verify(roomCodeDao).exists("123456");
+        verify(roomCodeDao).getPlayersByRoom("123456");
+        verify(roomCodeDao, never()).addPlayerToRoom(anyString(), anyString());
+        verify(gameRoomService, never()).findRoomIdByRoomCode(anyString());
     }
 
     @Test
