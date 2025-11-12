@@ -5,6 +5,8 @@ server:
 
 spring:
   application.name: lobby
+  profiles:
+    include: actuator
   data:
     mongodb:
       # MongoDB Atlas connection URI with TLS enabled
