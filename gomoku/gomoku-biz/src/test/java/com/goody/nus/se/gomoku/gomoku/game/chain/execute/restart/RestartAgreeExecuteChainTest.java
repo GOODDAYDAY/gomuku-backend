@@ -26,7 +26,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -186,5 +185,150 @@ class RestartAgreeExecuteChainTest {
     @DisplayName("Should return correct sort order")
     void testSort() {
         assertEquals(1, chain.sort());
+    }
+
+    @Test
+    @DisplayName("Should handle null currentState as UNKNOWN")
+    void testExecuteRestartAgreeWithNullState() {
+        game.setCurrentState(null);
+
+        GameAction action = GameAction.builder()
+                .type(ActionType.RESTART_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+
+        chain.execute(game, action);
+
+        ArgumentCaptor<String> endReasonCaptor = ArgumentCaptor.forClass(String.class);
+        verify(gameHistoryService).archiveGame(any(), anyInt(), endReasonCaptor.capture());
+
+        assertEquals("UNKNOWN", endReasonCaptor.getValue());
+    }
+
+    @Test
+    @DisplayName("Should handle null winner as ONGOING")
+    void testExecuteRestartAgreeWithNullWinner() {
+        game.getCurrentState().setWinner(null);
+
+        GameAction action = GameAction.builder()
+                .type(ActionType.RESTART_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+
+        chain.execute(game, action);
+
+        ArgumentCaptor<String> endReasonCaptor = ArgumentCaptor.forClass(String.class);
+        verify(gameHistoryService).archiveGame(any(), anyInt(), endReasonCaptor.capture());
+
+        assertEquals("ONGOING", endReasonCaptor.getValue());
+    }
+
+    @Test
+    @DisplayName("Should handle winner=-1 as ONGOING")
+    void testExecuteRestartAgreeWithWinnerNegativeOne() {
+        game.getCurrentState().setWinner(-1);
+
+        GameAction action = GameAction.builder()
+                .type(ActionType.RESTART_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+
+        chain.execute(game, action);
+
+        ArgumentCaptor<String> endReasonCaptor = ArgumentCaptor.forClass(String.class);
+        verify(gameHistoryService).archiveGame(any(), anyInt(), endReasonCaptor.capture());
+
+        assertEquals("ONGOING", endReasonCaptor.getValue());
+    }
+
+    @Test
+    @DisplayName("Should handle timeout end reason")
+    void testExecuteRestartAgreeWithTimeout() {
+        GameAction timeoutAction = GameAction.builder()
+                .type(ActionType.TIMEOUT)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+        game.setLastAction(timeoutAction);
+
+        GameAction action = GameAction.builder()
+                .type(ActionType.RESTART_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+
+        chain.execute(game, action);
+
+        ArgumentCaptor<String> endReasonCaptor = ArgumentCaptor.forClass(String.class);
+        verify(gameHistoryService).archiveGame(any(), anyInt(), endReasonCaptor.capture());
+
+        assertEquals("TIMEOUT", endReasonCaptor.getValue());
+    }
+
+    @Test
+    @DisplayName("Should handle draw agree end reason")
+    void testExecuteRestartAgreeWithDrawAgree() {
+        game.getCurrentState().setWinner(0);
+        GameAction drawAgreeAction = GameAction.builder()
+                .type(ActionType.DRAW_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+        game.setLastAction(drawAgreeAction);
+
+        GameAction action = GameAction.builder()
+                .type(ActionType.RESTART_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+
+        chain.execute(game, action);
+
+        ArgumentCaptor<String> endReasonCaptor = ArgumentCaptor.forClass(String.class);
+        verify(gameHistoryService).archiveGame(any(), anyInt(), endReasonCaptor.capture());
+
+        assertEquals("DRAW", endReasonCaptor.getValue());
+    }
+
+    @Test
+    @DisplayName("Should handle null lastAction with winner")
+    void testExecuteRestartAgreeWithNullLastAction() {
+        game.getCurrentState().setWinner(1);
+        game.setLastAction(null);
+
+        GameAction action = GameAction.builder()
+                .type(ActionType.RESTART_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+
+        chain.execute(game, action);
+
+        ArgumentCaptor<String> endReasonCaptor = ArgumentCaptor.forClass(String.class);
+        verify(gameHistoryService).archiveGame(any(), anyInt(), endReasonCaptor.capture());
+
+        assertEquals("WIN", endReasonCaptor.getValue());
+    }
+
+    @Test
+    @DisplayName("Should handle null gameCount")
+    void testExecuteRestartAgreeWithNullGameCount() {
+        game.setGameCount(null);
+
+        GameAction action = GameAction.builder()
+                .type(ActionType.RESTART_AGREE)
+                .playerId(200L)
+                .color(PlayerColor.WHITE)
+                .build();
+
+        chain.execute(game, action);
+
+        ArgumentCaptor<Integer> gameNumberCaptor = ArgumentCaptor.forClass(Integer.class);
+        verify(gameHistoryService).archiveGame(any(), gameNumberCaptor.capture(), anyString());
+
+        assertEquals(1, gameNumberCaptor.getValue());
     }
 }

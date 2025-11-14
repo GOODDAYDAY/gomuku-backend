@@ -5,6 +5,8 @@ server:
 
 spring:
   application.name: gomoku_room
+  profiles:
+    include: actuator
   data:
     mongodb:
       # MongoDB Atlas connection URI with TLS enabled
