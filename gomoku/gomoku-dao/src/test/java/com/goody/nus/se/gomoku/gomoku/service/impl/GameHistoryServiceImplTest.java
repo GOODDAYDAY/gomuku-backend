@@ -12,14 +12,20 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.anyInt;
+import static org.mockito.Mockito.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Unit test for {@link GameHistoryServiceImpl}
@@ -246,6 +252,215 @@ class GameHistoryServiceImplTest {
         }
 
         verify(gameHistoryRepository, times(5)).findByRoomIdAndGameNumber(eq(roomId), anyInt());
+    }
+
+    // ==================== CountGamesByRoomId Tests ====================
+
+    @Test
+    void countGamesByRoomId_withExistingGames_shouldReturnCount() {
+        // Given
+        Long roomId = 1L;
+        when(gameHistoryRepository.countByRoomId(roomId)).thenReturn(5L);
+
+        // When
+        long count = gameHistoryService.countGamesByRoomId(roomId);
+
+        // Then
+        assertEquals(5L, count);
+        verify(gameHistoryRepository, times(1)).countByRoomId(roomId);
+    }
+
+    @Test
+    void countGamesByRoomId_withNoGames_shouldReturnZero() {
+        // Given
+        Long roomId = 999L;
+        when(gameHistoryRepository.countByRoomId(roomId)).thenReturn(0L);
+
+        // When
+        long count = gameHistoryService.countGamesByRoomId(roomId);
+
+        // Then
+        assertEquals(0L, count);
+        verify(gameHistoryRepository, times(1)).countByRoomId(roomId);
+    }
+
+    @Test
+    void countGamesByRoomId_withDifferentRooms_shouldReturnCorrectCounts() {
+        // Given
+        when(gameHistoryRepository.countByRoomId(1L)).thenReturn(3L);
+        when(gameHistoryRepository.countByRoomId(2L)).thenReturn(7L);
+        when(gameHistoryRepository.countByRoomId(3L)).thenReturn(1L);
+
+        // When & Then
+        assertEquals(3L, gameHistoryService.countGamesByRoomId(1L));
+        assertEquals(7L, gameHistoryService.countGamesByRoomId(2L));
+        assertEquals(1L, gameHistoryService.countGamesByRoomId(3L));
+
+        verify(gameHistoryRepository, times(1)).countByRoomId(1L);
+        verify(gameHistoryRepository, times(1)).countByRoomId(2L);
+        verify(gameHistoryRepository, times(1)).countByRoomId(3L);
+    }
+
+    // ==================== GetGamesByPlayerId Tests ====================
+
+    @Test
+    void getGamesByPlayerId_withExistingGames_shouldReturnList() {
+        // Given
+        Long playerId = 100L;
+        List<GameHistoryDocument> mockGames = Arrays.asList(
+                createMockHistory(1L, 1, "Win"),
+                createMockHistory(2L, 1, "Loss"),
+                createMockHistory(3L, 1, "Draw")
+        );
+
+        when(gameHistoryRepository.findByBlackPlayerIdOrWhitePlayerId(playerId, playerId))
+                .thenReturn(mockGames);
+
+        // When
+        List<GameHistoryDocument> result = gameHistoryService.getGamesByPlayerId(playerId);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(3, result.size());
+        verify(gameHistoryRepository, times(1)).findByBlackPlayerIdOrWhitePlayerId(playerId, playerId);
+    }
+
+    @Test
+    void getGamesByPlayerId_withNoGames_shouldReturnEmptyList() {
+        // Given
+        Long playerId = 999L;
+        when(gameHistoryRepository.findByBlackPlayerIdOrWhitePlayerId(playerId, playerId))
+                .thenReturn(Arrays.asList());
+
+        // When
+        List<GameHistoryDocument> result = gameHistoryService.getGamesByPlayerId(playerId);
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        verify(gameHistoryRepository, times(1)).findByBlackPlayerIdOrWhitePlayerId(playerId, playerId);
+    }
+
+    @Test
+    void getGamesByPlayerId_shouldPassPlayerIdTwice() {
+        // Given - Testing MongoDB OR query pattern
+        Long playerId = 150L;
+        List<GameHistoryDocument> mockGames = Arrays.asList(createMockHistory(1L, 1, "Win"));
+
+        when(gameHistoryRepository.findByBlackPlayerIdOrWhitePlayerId(playerId, playerId))
+                .thenReturn(mockGames);
+
+        // When
+        gameHistoryService.getGamesByPlayerId(playerId);
+
+        // Then - Verify playerId is passed twice (for blackPlayerId OR whitePlayerId)
+        verify(gameHistoryRepository, times(1)).findByBlackPlayerIdOrWhitePlayerId(eq(playerId), eq(playerId));
+    }
+
+    // ==================== GetWinsByPlayerId Tests ====================
+
+    @Test
+    void getWinsByPlayerId_withExistingWins_shouldReturnList() {
+        // Given
+        Long playerId = 100L;
+        List<GameHistoryDocument> mockWins = Arrays.asList(
+                createMockHistory(1L, 1, "Win"),
+                createMockHistory(2L, 1, "Win")
+        );
+
+        when(gameHistoryRepository.findByWinnerId(playerId)).thenReturn(mockWins);
+
+        // When
+        List<GameHistoryDocument> result = gameHistoryService.getWinsByPlayerId(playerId);
+
+        // Then
+        assertNotNull(result);
+        assertEquals(2, result.size());
+        verify(gameHistoryRepository, times(1)).findByWinnerId(playerId);
+    }
+
+    @Test
+    void getWinsByPlayerId_withNoWins_shouldReturnEmptyList() {
+        // Given
+        Long playerId = 999L;
+        when(gameHistoryRepository.findByWinnerId(playerId)).thenReturn(Arrays.asList());
+
+        // When
+        List<GameHistoryDocument> result = gameHistoryService.getWinsByPlayerId(playerId);
+
+        // Then
+        assertNotNull(result);
+        assertTrue(result.isEmpty());
+        verify(gameHistoryRepository, times(1)).findByWinnerId(playerId);
+    }
+
+    @Test
+    void getWinsByPlayerId_withDifferentPlayers_shouldReturnCorrectWins() {
+        // Given
+        Long player1 = 100L;
+        Long player2 = 200L;
+
+        when(gameHistoryRepository.findByWinnerId(player1)).thenReturn(Arrays.asList(
+                createMockHistory(1L, 1, "Win"),
+                createMockHistory(1L, 2, "Win")
+        ));
+        when(gameHistoryRepository.findByWinnerId(player2)).thenReturn(Arrays.asList(
+                createMockHistory(1L, 3, "Win")
+        ));
+
+        // When & Then
+        assertEquals(2, gameHistoryService.getWinsByPlayerId(player1).size());
+        assertEquals(1, gameHistoryService.getWinsByPlayerId(player2).size());
+
+        verify(gameHistoryRepository, times(1)).findByWinnerId(player1);
+        verify(gameHistoryRepository, times(1)).findByWinnerId(player2);
+    }
+
+    // ==================== DeleteHistoryByRoomId Tests ====================
+
+    @Test
+    void deleteHistoryByRoomId_withExistingHistory_shouldReturnDeletedCount() {
+        // Given
+        Long roomId = 1L;
+        when(gameHistoryRepository.deleteByRoomId(roomId)).thenReturn(5L);
+
+        // When
+        long deleted = gameHistoryService.deleteHistoryByRoomId(roomId);
+
+        // Then
+        assertEquals(5L, deleted);
+        verify(gameHistoryRepository, times(1)).deleteByRoomId(roomId);
+    }
+
+    @Test
+    void deleteHistoryByRoomId_withNoHistory_shouldReturnZero() {
+        // Given
+        Long roomId = 999L;
+        when(gameHistoryRepository.deleteByRoomId(roomId)).thenReturn(0L);
+
+        // When
+        long deleted = gameHistoryService.deleteHistoryByRoomId(roomId);
+
+        // Then
+        assertEquals(0L, deleted);
+        verify(gameHistoryRepository, times(1)).deleteByRoomId(roomId);
+    }
+
+    @Test
+    void deleteHistoryByRoomId_withMultipleRooms_shouldDeleteCorrectly() {
+        // Given
+        when(gameHistoryRepository.deleteByRoomId(1L)).thenReturn(3L);
+        when(gameHistoryRepository.deleteByRoomId(2L)).thenReturn(7L);
+        when(gameHistoryRepository.deleteByRoomId(3L)).thenReturn(1L);
+
+        // When & Then
+        assertEquals(3L, gameHistoryService.deleteHistoryByRoomId(1L));
+        assertEquals(7L, gameHistoryService.deleteHistoryByRoomId(2L));
+        assertEquals(1L, gameHistoryService.deleteHistoryByRoomId(3L));
+
+        verify(gameHistoryRepository, times(1)).deleteByRoomId(1L);
+        verify(gameHistoryRepository, times(1)).deleteByRoomId(2L);
+        verify(gameHistoryRepository, times(1)).deleteByRoomId(3L);
     }
 
     // ==================== Helper Methods ====================

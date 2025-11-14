@@ -5,6 +5,8 @@ server:
 
 spring:
   application.name: user
+  profiles:
+    include: actuator
   datasource:
     url: jdbc:mysql://db-mysql-sgp1-10609-do-user-25639256-0.f.db.ondigitalocean.com:25060/test_user?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Hong_Kong&characterEncoding=UTF-8
     username: doadmin
