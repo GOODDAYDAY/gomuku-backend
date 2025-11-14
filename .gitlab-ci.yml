@@ -97,7 +97,7 @@ build:
     - mvn -v
     - echo "=== Starting Build ==="
     # Execute full build lifecycle
-    - mvn clean package -Dmaven.test.skip=true
+    - mvn clean package -Dmaven.test.skip=false
     # Verify Docker installation
     - docker compose -f docker-compose-test.yml build --no-cache --push
   after_script:
